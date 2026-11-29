@@ -146,7 +146,8 @@ function boot(): void {
             break;
           }
           case 'results':
-            if (soakRuns && t >= nextAt) {
+            // Count each finished run once; the last one stays on its report screen.
+            if (soakRuns && t >= nextAt && runs < soakRuns) {
               runs++;
               soakSample();
               if (runs < soakRuns) handle(session.nextPlayer(t));
