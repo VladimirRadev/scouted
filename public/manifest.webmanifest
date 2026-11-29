@@ -1,0 +1,11 @@
+{
+  "name": "SCOUTED - 60-second esports combine",
+  "short_name": "SCOUTED",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#050b1f",
+  "theme_color": "#050b1f",
+  "icons": [{ "src": "./icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }]
+}
