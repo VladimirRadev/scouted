@@ -97,7 +97,7 @@ export class Bot {
         break;
       }
       case 'tracking': {
-        const k = lerp(0.05, 0.3, s);
+        const k = lerp(0.08, 0.45, s);
         const j = lerp(22, 3, s);
         this.cursor = {
           x: this.cursor.x + (v.target.x - this.cursor.x) * k + j * this.noise(),

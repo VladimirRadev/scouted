@@ -925,6 +925,13 @@ button {
   .card {
     grid-template-columns: 1fr;
   }
+  .card .head {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .card .label {
+    letter-spacing: 0.16em;
+  }
   .mini-board {
     display: none;
   }

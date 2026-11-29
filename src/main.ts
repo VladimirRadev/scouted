@@ -112,6 +112,7 @@ function boot(): void {
       step(t: number) {
         switch (session.phase) {
           case 'attract':
+            if (nextAt === 0 && !soakRuns) nextAt = t + Number(params.get('wait') ?? 900);
             if (t >= nextAt) {
               nextAt = t + (soakRuns ? 50 : 900);
               ui.clear();

@@ -26,7 +26,8 @@ export class TrackingDrill implements Drill {
     private readonly arena: Arena,
   ) {
     this.r = 0.06 * Math.min(arena.w, arena.h);
-    this.w = [randRange(rng, 1.0, 1.6), randRange(rng, 2.2, 3.0), randRange(rng, 0.9, 1.5), randRange(rng, 2.0, 2.8)];
+    // Angular speeds (rad/s) tuned so a first-time player stays on target about half the time.
+    this.w = [randRange(rng, 0.8, 1.3), randRange(rng, 1.7, 2.4), randRange(rng, 0.7, 1.2), randRange(rng, 1.6, 2.2)];
     this.ph = [0, 1, 2, 3].map(() => randRange(rng, 0, Math.PI * 2));
   }
 
