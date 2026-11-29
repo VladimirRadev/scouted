@@ -60,3 +60,13 @@ describe('DecisionDrill', () => {
     expect(d.result().stats.strays).toBe(1);
   });
 });
+
+describe('timed drills finish at any start time (float-safe end check)', () => {
+  it('decision drill started at an awkward float time still ends', () => {
+    const start = 8216.666666666666; // (start + 10000) - start === 9999.999999999998
+    const d = new DecisionDrill(mulberry32(4), ARENA);
+    d.start(start);
+    d.update(start + 10_000);
+    expect(d.done()).toBe(true);
+  });
+});

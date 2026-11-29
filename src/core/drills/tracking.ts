@@ -81,7 +81,8 @@ export class TrackingDrill implements Drill {
   }
 
   done(): boolean {
-    return this.last - this.startAt >= DURATION;
+    // `last` is clamped to exactly startAt + DURATION, so compare to that sum (float-safe).
+    return this.last >= this.startAt + DURATION;
   }
 
   private ratio(): number {

@@ -74,7 +74,6 @@ export class DecisionDrill implements Drill {
       }
     }
     this.now = Math.max(this.now, Math.min(now, end));
-    if (now >= end) this.now = end;
   }
 
   pointerDown(p: Vec, now: number): void {
@@ -102,7 +101,8 @@ export class DecisionDrill implements Drill {
   pointerMove(): void {}
 
   done(): boolean {
-    return this.now - this.startAt >= DURATION;
+    // Compare against the stored end, not `now - start >= DURATION`: float subtraction can fall short.
+    return this.now >= this.startAt + DURATION;
   }
 
   result(): DrillResult {

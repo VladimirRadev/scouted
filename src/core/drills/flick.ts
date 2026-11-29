@@ -59,7 +59,7 @@ export class FlickDrill implements Drill {
   pointerMove(): void {}
 
   done(): boolean {
-    return this.now - this.startAt >= DURATION;
+    return this.now >= this.startAt + DURATION;
   }
 
   result(): DrillResult {

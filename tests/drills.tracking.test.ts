@@ -63,3 +63,13 @@ describe('TrackingDrill', () => {
     expect(moved).toBeGreaterThan(2000);
   });
 });
+
+describe('float-safe end', () => {
+  it('tracking drill started at an awkward float time still ends', () => {
+    const start = 216.66666666666666; // (start + 8000) - start < 8000
+    const d = new TrackingDrill(mulberry32(4), ARENA);
+    d.start(start);
+    d.update(start + 8_000);
+    expect(d.done()).toBe(true);
+  });
+});
