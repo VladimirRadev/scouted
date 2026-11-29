@@ -36,3 +36,14 @@ describe('share card', () => {
     expect(decodeCard(encodeCard({ ...card, callsign: 'a b' }))).toBeNull();
   });
 });
+
+describe('share card hardening', () => {
+  it('rejects inherited object keys as archetypes', async () => {
+    const { hashString } = await import('../src/core/rng');
+    for (const arch of ['constructor', '__proto__', 'toString']) {
+      const body = `1.ACE.50.50.50.50.50.50.${arch}.20261130.1`;
+      const sum = (hashString(`scouted:${body}`) % 46656).toString(36).padStart(3, '0');
+      expect(decodeCard(`${body}.${sum}`)).toBeNull();
+    }
+  });
+});

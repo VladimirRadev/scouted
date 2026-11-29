@@ -9,6 +9,8 @@ const WAIT_MAX = 2400;
 const GO_TIMEOUT = 1000;
 const FEEDBACK_MS = 650;
 const EARLY_PENALTY = 500;
+/** Faster than any human visual reaction: the player clicked in anticipation. */
+const ANTICIPATION_MS = 100;
 
 type Phase = 'wait' | 'go' | 'result' | 'early' | 'timeout';
 
@@ -77,7 +79,8 @@ export class ReactionDrill implements Drill {
     if (this.finished) return;
     this.update(now);
     if (this.finished) return;
-    if (this.phase === 'wait') {
+    const anticipated = this.phase === 'go' && now - this.phaseStart < ANTICIPATION_MS;
+    if (this.phase === 'wait' || anticipated) {
       this.early++;
       this.record(EARLY_PENALTY, false);
       this.q.push({ type: 'early' });

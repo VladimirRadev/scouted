@@ -76,3 +76,20 @@ describe('ReactionDrill', () => {
     expect(d.result()).toEqual(before);
   });
 });
+
+describe('ReactionDrill anticipation', () => {
+  it('a click under 100 ms after go is anticipation, counted as early', () => {
+    const d = new ReactionDrill(mulberry32(1), ARENA);
+    d.start(0);
+    let goAt = -1;
+    for (let now = 0; now < 5000 && goAt < 0; now += 1) {
+      d.update(now);
+      const v = d.view(now);
+      if (v.kind === 'reaction' && v.phase === 'go') goAt = now;
+    }
+    d.pointerDown({ x: 0, y: 0 }, goAt + 40);
+    expect(d.view(goAt + 40)).toMatchObject({ phase: 'early' });
+    d.update(100_000);
+    expect(d.result().stats.early).toBe(1);
+  });
+});

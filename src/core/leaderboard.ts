@@ -1,4 +1,4 @@
-import type { Attributes, ArchetypeId } from './report';
+import { ARCHETYPES, type Attributes, type ArchetypeId } from './report';
 
 /** The subset of the Web Storage API we need (localStorage fits). */
 export interface KVStorage {
@@ -44,6 +44,45 @@ export function dayKeyOf(d: Date): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+const ATTR_KEYS = ['reaction', 'flick', 'tracking', 'decision', 'awareness'] as const;
+const score = (v: unknown, max = 100) => Number.isInteger(v) && (v as number) >= 0 && (v as number) <= max;
+
+/** Strict shape check: everything read back from storage is untrusted (other tabs, other apps on the origin). */
+export function isValidEntry(e: unknown): e is Entry {
+  if (!e || typeof e !== 'object') return false;
+  const x = e as Record<string, unknown>;
+  const attrs = x.attrs as Record<string, unknown> | null;
+  return (
+    typeof x.id === 'string' &&
+    x.id.length <= 64 &&
+    typeof x.callsign === 'string' &&
+    /^[A-Z0-9]{1,8}$/.test(x.callsign) &&
+    score(x.overall, 99) &&
+    !!attrs &&
+    typeof attrs === 'object' &&
+    ATTR_KEYS.every((k) => score(attrs[k])) &&
+    typeof x.archetype === 'string' &&
+    Object.hasOwn(ARCHETYPES, x.archetype) &&
+    typeof x.at === 'number' &&
+    Number.isFinite(x.at) &&
+    typeof x.day === 'string' &&
+    /^\d{4}-\d{2}-\d{2}$/.test(x.day)
+  );
+}
+
+function isValidStored(d: unknown): d is Stored {
+  if (!d || typeof d !== 'object') return false;
+  const x = d as Record<string, unknown>;
+  if (x.v !== 1 || !x.days || typeof x.days !== 'object' || Array.isArray(x.days) || !Array.isArray(x.allTime)) return false;
+  if (!x.plays || typeof x.plays !== 'object') return false;
+  const days = x.days as Record<string, unknown>;
+  return (
+    Object.values(days).every((list) => Array.isArray(list) && list.every(isValidEntry)) &&
+    x.allTime.every(isValidEntry) &&
+    Object.values(x.plays as Record<string, unknown>).every((n) => Number.isInteger(n) && (n as number) >= 0)
+  );
+}
+
 function total(e: Entry): number {
   return Object.values(e.attrs).reduce((a, b) => a + b, 0);
 }
@@ -78,9 +117,9 @@ export class Leaderboard {
     }
     if (!raw) return empty();
     try {
-      const parsed = JSON.parse(raw) as Stored;
-      if (parsed?.v !== 1 || typeof parsed.days !== 'object' || !Array.isArray(parsed.allTime)) throw new Error('shape');
-      parsed.plays ??= {};
+      const parsed = JSON.parse(raw) as unknown;
+      if (parsed && typeof parsed === 'object' && !(parsed as Stored).plays) (parsed as Stored).plays = {};
+      if (!isValidStored(parsed)) throw new Error('shape');
       return parsed;
     } catch {
       try {
@@ -106,6 +145,7 @@ export class Leaderboard {
   }
 
   add(e: Entry): { rankToday: number; rankAllTime: number | null } {
+    this.reload(); // another tab may have written since we last read
     const day = (this.data.days[e.day] ??= []);
     day.push(e);
     day.sort(compareEntries);
@@ -158,12 +198,14 @@ export class Leaderboard {
   }
 
   remove(id: string): void {
+    this.reload();
     for (const d of Object.keys(this.data.days)) this.data.days[d] = this.data.days[d]!.filter((e) => e.id !== id);
     this.data.allTime = this.data.allTime.filter((e) => e.id !== id);
     this.save();
   }
 
   clearDay(day: string): void {
+    this.reload();
     const ids = new Set((this.data.days[day] ?? []).map((e) => e.id));
     delete this.data.days[day];
     delete this.data.plays[day];

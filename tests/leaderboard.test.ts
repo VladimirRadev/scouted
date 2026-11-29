@@ -155,3 +155,35 @@ describe('dayKeyOf', () => {
     expect(dayKeyOf(new Date(2027, 0, 2, 0, 1))).toBe('2027-01-02');
   });
 });
+
+describe('Leaderboard storage validation (tampered or future-format data)', () => {
+  const bad = [
+    '{"v":1,"days":null,"plays":{},"allTime":[]}',
+    '{"v":1,"days":{"2026-11-30":"x"},"plays":{},"allTime":[]}',
+    '{"v":1,"days":{"2026-11-30":[{"id":"a","callsign":"ACE","overall":50}]},"plays":{},"allTime":[]}',
+    '{"v":1,"days":{"2026-11-30":[{"id":"a","callsign":"<img src=x>","overall":50,"attrs":{"reaction":1,"flick":1,"tracking":1,"decision":1,"awareness":1},"archetype":"sniper","at":1,"day":"2026-11-30"}]},"plays":{},"allTime":[]}',
+    '{"v":1,"days":{"2026-11-30":[{"id":"a","callsign":"ACE","overall":"<b>","attrs":{"reaction":1,"flick":1,"tracking":1,"decision":1,"awareness":1},"archetype":"sniper","at":1,"day":"2026-11-30"}]},"plays":{},"allTime":[]}',
+    '{"v":1,"days":{"2026-11-30":[{"id":"a","callsign":"ACE","overall":50,"attrs":{"reaction":1,"flick":1,"tracking":1,"decision":1,"awareness":1},"archetype":"constructor","at":1,"day":"2026-11-30"}]},"plays":{},"allTime":[]}',
+    '{"v":1,"days":{},"plays":{"2026-11-30":"7"},"allTime":[]}',
+  ];
+  for (const raw of bad) {
+    it(`rejects ${raw.slice(0, 70)}...`, () => {
+      const s = new MemStorage();
+      s.setItem('scouted.board.v1', raw);
+      const lb = new Leaderboard(s);
+      expect(lb.today('2026-11-30')).toEqual([]);
+      expect(s.getItem('scouted.board.v1.corrupt')).toBe(raw);
+      expect(() => lb.add(entry(40))).not.toThrow();
+      expect(lb.stats('2026-11-30').plays).toBe(1);
+    });
+  }
+
+  it('picks up entries written by another tab before adding its own', () => {
+    const s = new MemStorage();
+    const tabA = new Leaderboard(s);
+    const tabB = new Leaderboard(s);
+    tabA.add(entry(70));
+    tabB.add(entry(60));
+    expect(new Leaderboard(s).today('2026-11-30').map((e) => e.overall)).toEqual([70, 60]);
+  });
+});

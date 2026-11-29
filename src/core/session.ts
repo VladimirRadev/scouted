@@ -14,8 +14,11 @@ export const SESSION_DEFAULTS = {
   introMs: 1700,
   /** Nobody types a callsign for this long: back to attract. */
   callsignIdleMs: 30_000,
-  /** No pointer input at all during the run for this long: the player walked away. */
-  drillIdleMs: 15_000,
+  /** No pointer input for this long inside one drill (or intro): the player walked away.
+   *  Longer than the longest input-free stretch a present player can have (map awareness: 3 x 6.3 s). */
+  drillIdleMs: 20_000,
+  /** Two whole drills in a row without any input also means the player walked away. */
+  quietDrillsLimit: 2,
   /** The report stays up this long, then the booth resets for the next fan. */
   resultsIdleMs: 25_000,
 };
@@ -58,6 +61,8 @@ export class BoothSession {
   private phaseStart = 0;
   private lastInput = 0;
   private rng: Rng = mulberry32(1);
+  private inputsInDrill = 0;
+  private quietDrills = 0;
   private arena: Arena = { w: 1600, h: 900 };
 
   constructor(private readonly cfg: SessionConfig = SESSION_DEFAULTS) {}
@@ -74,6 +79,8 @@ export class BoothSession {
     this.results = [];
     this.drillIndex = 0;
     this.report = null;
+    this.inputsInDrill = 0;
+    this.quietDrills = 0;
   }
 
   private toAttract(now: number, out: SessionEvent[]): void {
@@ -153,7 +160,7 @@ export class BoothSession {
         if (idle >= this.cfg.callsignIdleMs) this.toAttract(now, out);
         break;
       case 'intro':
-        if (now - this.lastInput >= this.cfg.drillIdleMs) {
+        if (idle >= this.cfg.drillIdleMs) {
           this.toAttract(now, out);
           out.push({ type: 'aborted', reason: 'idle' });
         } else if (now - this.phaseStart >= this.cfg.introMs) {
@@ -174,7 +181,12 @@ export class BoothSession {
           out.push({ type: 'drillEnd', result });
           this.drill = null;
           this.drillIndex++;
-          if (this.drillIndex >= DRILL_ORDER.length) {
+          this.quietDrills = this.inputsInDrill === 0 ? this.quietDrills + 1 : 0;
+          this.inputsInDrill = 0;
+          if (this.quietDrills >= this.cfg.quietDrillsLimit) {
+            this.toAttract(now, out);
+            out.push({ type: 'aborted', reason: 'idle' });
+          } else if (this.drillIndex >= DRILL_ORDER.length) {
             this.report = buildReport(this.callsign, this.results);
             this.lastInput = now;
             this.setPhase('results', now, out);
@@ -182,7 +194,7 @@ export class BoothSession {
           } else {
             this.setPhase('intro', now, out);
           }
-        } else if (now - this.lastInput >= this.cfg.drillIdleMs) {
+        } else if (idle >= this.cfg.drillIdleMs) {
           this.toAttract(now, out);
           out.push({ type: 'aborted', reason: 'idle' });
         }
@@ -197,11 +209,19 @@ export class BoothSession {
 
   pointerDown(p: Vec, now: number): void {
     this.touch(now);
-    this.activeDrill()?.pointerDown(p, now);
+    const d = this.activeDrill();
+    if (d) {
+      this.inputsInDrill++;
+      d.pointerDown(p, now);
+    }
   }
 
   pointerMove(p: Vec, now: number): void {
     this.touch(now);
-    this.activeDrill()?.pointerMove(p, now);
+    const d = this.activeDrill();
+    if (d) {
+      this.inputsInDrill++;
+      d.pointerMove(p, now);
+    }
   }
 }

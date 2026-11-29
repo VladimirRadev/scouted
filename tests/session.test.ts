@@ -156,3 +156,24 @@ describe('results countdown', () => {
     expect(s.resultsLeftMs(now + 6000)).toBe(SESSION_DEFAULTS.resultsIdleMs - 1000);
   });
 });
+
+describe('idle limits fit every drill', () => {
+  it('a player who skips the minimap recall windows is not aborted mid-drill', () => {
+    const s = new BoothSession();
+    s.begin(0);
+    s.submitCallsign('SLOW', 0, 11, ARENA);
+    const bot = new Bot(mulberry32(12), 0.6);
+    let now = 0;
+    let aborted = false;
+    while (s.phase !== 'results' && now < 150_000) {
+      now += FRAME;
+      for (const e of s.tick(now)) if (e.type === 'aborted') aborted = true;
+      if (s.phase === 'attract') break;
+      const d = s.activeDrill();
+      // plays drills 1-4 normally, then touches nothing during map awareness
+      if (d && d.kind !== 'awareness') for (const a of bot.step(d, now)) a.type === 'move' ? s.pointerMove(a.p, now) : s.pointerDown(a.p, now);
+    }
+    expect(aborted).toBe(false);
+    expect(s.phase).toBe('results');
+  });
+});
