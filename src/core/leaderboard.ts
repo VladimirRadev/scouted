@@ -23,10 +23,12 @@ export interface BoardOptions {
   maxPerDay: number;
   allTimeMax: number;
   keepDays: number;
+  /** Storage key; the soak test uses its own key so it never touches the real board. */
+  key: string;
 }
 
-const DEFAULTS: BoardOptions = { maxPerDay: 200, allTimeMax: 50, keepDays: 14 };
 const KEY = 'scouted.board.v1';
+const DEFAULTS: BoardOptions = { maxPerDay: 200, allTimeMax: 50, keepDays: 14, key: KEY };
 
 interface Stored {
   v: 1;
@@ -70,7 +72,7 @@ export class Leaderboard {
   private load(): Stored {
     let raw: string | null = null;
     try {
-      raw = this.storage.getItem(KEY);
+      raw = this.storage.getItem(this.opts.key);
     } catch {
       return empty();
     }
@@ -82,7 +84,7 @@ export class Leaderboard {
       return parsed;
     } catch {
       try {
-        this.storage.setItem(`${KEY}.corrupt`, raw);
+        this.storage.setItem(`${this.opts.key}.corrupt`, raw);
       } catch {
         /* nothing more we can do */
       }
@@ -97,7 +99,7 @@ export class Leaderboard {
 
   private save(): void {
     try {
-      this.storage.setItem(KEY, JSON.stringify(this.data));
+      this.storage.setItem(this.opts.key, JSON.stringify(this.data));
     } catch {
       /* storage full or blocked: keep playing from memory */
     }

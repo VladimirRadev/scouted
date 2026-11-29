@@ -135,3 +135,24 @@ describe('BoothSession', () => {
     expect(s.report).toBeNull();
   });
 });
+
+describe('results countdown', () => {
+  it('counts down and restarts when the player touches the screen', () => {
+    const s = new BoothSession();
+    s.begin(0);
+    s.submitCallsign('ACE', 0, 1, ARENA);
+    // fast-forward through the run with a bot
+    const bot = new Bot(mulberry32(2), 0.7);
+    let now = 0;
+    while (s.phase !== 'results' && now < 120_000) {
+      now += FRAME;
+      s.tick(now);
+      const d = s.activeDrill();
+      if (d) for (const a of bot.step(d, now)) a.type === 'move' ? s.pointerMove(a.p, now) : s.pointerDown(a.p, now);
+    }
+    expect(s.resultsLeftMs(now)).toBe(SESSION_DEFAULTS.resultsIdleMs);
+    expect(s.resultsLeftMs(now + 5000)).toBe(SESSION_DEFAULTS.resultsIdleMs - 5000);
+    s.touch(now + 5000);
+    expect(s.resultsLeftMs(now + 6000)).toBe(SESSION_DEFAULTS.resultsIdleMs - 1000);
+  });
+});

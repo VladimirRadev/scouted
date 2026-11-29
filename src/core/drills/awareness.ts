@@ -141,6 +141,7 @@ export class AwarenessDrill implements Drill {
       round: Math.min(this.round, ROUNDS.length - 1),
       rounds: ROUNDS.length,
       pings: showPings ? this.pings : [],
+      count: this.pings.length,
       placed: this.placed,
       phaseLeftMs: Math.max(0, len - (now - this.phaseStart)),
     };

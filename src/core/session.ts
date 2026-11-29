@@ -137,6 +137,12 @@ export class BoothSession {
     return this.phase === 'intro' ? Math.max(0, this.cfg.introMs - (now - this.phaseStart)) : 0;
   }
 
+  /** Time until the results screen resets itself (restarts on every touch). */
+  resultsLeftMs(now: number): number {
+    if (this.phase !== 'results') return 0;
+    return Math.max(0, this.cfg.resultsIdleMs - (now - Math.max(this.lastInput, this.phaseStart)));
+  }
+
   tick(now: number): SessionEvent[] {
     const out: SessionEvent[] = [];
     const idle = now - Math.max(this.lastInput, this.phaseStart);

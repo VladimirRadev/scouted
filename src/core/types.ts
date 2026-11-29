@@ -73,6 +73,8 @@ export type DrillView =
       round: number;
       rounds: number;
       pings: Vec[];
+      /** how many pings this round (pings are hidden during recall) */
+      count: number;
       placed: Vec[];
       phaseLeftMs: number;
     };
