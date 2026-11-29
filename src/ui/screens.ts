@@ -67,7 +67,8 @@ export function cardHtml(c: CardData, opts: { actions?: boolean; countdown?: boo
   </article>`;
 }
 
-const KEYS = 'QWERTYUIOPASDFGHJKLZXCVBNM1234567890'.split('');
+/** On-screen keypad rows (10 columns); '' leaves a gap, DEL is the backspace key. */
+const KEY_ROWS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
 export interface UiHandlers {
   start(): void;
@@ -139,12 +140,17 @@ export class Ui {
 
   showCallsign(): void {
     this.name = '';
-    const keys = KEYS.map((k) => `<button class="key" data-k="${k}">${k}</button>`).join('');
+    const keys = KEY_ROWS.map((row, r) => {
+      const btns = row.split('').map((k) => `<button class="key" data-k="${k}">${k}</button>`);
+      if (r === 2) btns.push('<button class="key" data-k="DEL" aria-label="Delete">⌫</button>');
+      if (r === 3) btns.unshift('<span></span>');
+      return btns.join('');
+    }).join('');
     const el = this.set(
       `<section class="screen callsign">
         <h2>YOUR CALLSIGN</h2>
         <div class="slots" aria-live="polite"></div>
-        <div class="keys">${keys}<button class="key wide" data-k="DEL" aria-label="Delete">⌫</button></div>
+        <div class="keys">${keys}</div>
         <div class="actions">
           <button class="btn primary" data-act="go">START COMBINE</button>
           <button class="btn ghost" data-act="skip">PLAY AS GUEST</button>

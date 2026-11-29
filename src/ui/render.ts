@@ -394,9 +394,15 @@ export class Renderer {
     }
     ctx.fillStyle = color;
     ctx.font = `900 ${big}px ${DISPLAY_FONT}`;
-    ctx.fillText(title, w / 2, h / 2 - (sub ? big * 0.25 : 0));
+    // Shrink to fit narrow (portrait) arenas.
+    const fit = Math.min(1, (w * 0.88) / Math.max(1, ctx.measureText(title).width));
+    const size = big * fit;
+    ctx.font = `900 ${size}px ${DISPLAY_FONT}`;
+    ctx.fillText(title, w / 2, h / 2 - (sub ? size * 0.25 : 0));
     if (sub) {
       ctx.font = `700 ${big * 0.28}px ${UI_FONT}`;
+      const subFit = Math.min(1, (w * 0.9) / Math.max(1, ctx.measureText(sub.toUpperCase()).width));
+      ctx.font = `700 ${big * 0.28 * subFit}px ${UI_FONT}`;
       ctx.fillStyle = v.phase === 'result' ? '#7dd3fc' : 'rgba(255,255,255,0.75)';
       ctx.fillText(sub.toUpperCase(), w / 2, h / 2 + big * 0.6);
     }
@@ -665,20 +671,36 @@ export class Renderer {
     const kind = f.kind!;
     const info = DRILL_INFO[kind];
     ctx.setTransform(1, 0, 0, 1, 0, 0);
-    const y = 40 * d;
     ctx.textBaseline = 'middle';
-    ctx.font = `800 ${14 * d}px ${UI_FONT}`;
-    ctx.fillStyle = '#7dd3fc';
-    ctx.textAlign = 'left';
-    ctx.fillText(`DRILL ${f.drillIndex + 1}/5`, 22 * d, y);
-    ctx.textAlign = 'center';
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `900 ${Math.min(30 * d, this.w / 18)}px ${DISPLAY_FONT}`;
-    ctx.fillText(info.title, this.w / 2, y);
-    ctx.textAlign = 'right';
-    ctx.font = `800 ${14 * d}px ${UI_FONT}`;
-    ctx.fillStyle = '#e0f2fe';
-    ctx.fillText(hudStat(f.view), this.w - 22 * d, y);
+    const compact = this.w / d < 760;
+    if (compact) {
+      // Phones: title line with the drill number, stats on their own line below.
+      ctx.textAlign = 'left';
+      ctx.font = `800 ${13 * d}px ${UI_FONT}`;
+      ctx.fillStyle = '#7dd3fc';
+      ctx.fillText(`${f.drillIndex + 1}/5`, 16 * d, 24 * d);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${20 * d}px ${DISPLAY_FONT}`;
+      ctx.fillText(info.title, this.w / 2, 24 * d);
+      ctx.font = `800 ${12 * d}px ${UI_FONT}`;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillText(hudStat(f.view), this.w / 2, 48 * d);
+    } else {
+      const y = 40 * d;
+      ctx.font = `800 ${14 * d}px ${UI_FONT}`;
+      ctx.fillStyle = '#7dd3fc';
+      ctx.textAlign = 'left';
+      ctx.fillText(`DRILL ${f.drillIndex + 1}/5`, 22 * d, y);
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `900 ${Math.min(30 * d, this.w / 18)}px ${DISPLAY_FONT}`;
+      ctx.fillText(info.title, this.w / 2, y);
+      ctx.textAlign = 'right';
+      ctx.font = `800 ${14 * d}px ${UI_FONT}`;
+      ctx.fillStyle = '#e0f2fe';
+      ctx.fillText(hudStat(f.view), this.w - 22 * d, y);
+    }
     // progress
     const bw = this.w - 44 * d;
     ctx.fillStyle = 'rgba(125, 211, 252, 0.15)';

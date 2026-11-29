@@ -20,7 +20,9 @@ export function radarSvg(a: Attributes, opts: { size?: number; labels?: boolean 
   const size = opts.size ?? 260;
   const labels = opts.labels ?? true;
   const pad = labels ? size * 0.2 : size * 0.06;
-  const cx = size / 2;
+  // Extra width on both sides so long labels (AWARENESS) never leave the viewBox.
+  const width = labels ? size * 1.4 : size;
+  const cx = width / 2;
   const cy = size / 2 + (labels ? size * 0.02 : 0);
   const r = size / 2 - pad;
   const ring = (t: number) =>
@@ -31,7 +33,7 @@ export function radarSvg(a: Attributes, opts: { size?: number; labels?: boolean 
   const outer = radarPoints({ reaction: 100, flick: 100, tracking: 100, decision: 100, awareness: 100 }, cx, cy, r);
   const parts: string[] = [];
   parts.push(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" overflow="visible" role="img" aria-label="Attribute chart: ${AXES.map((k) => `${ATTR_LABELS[k]} ${a[k]}`).join(', ')}">`,
+    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(width)} ${size}" width="${f(width)}" height="${size}" role="img" aria-label="Attribute chart: ${AXES.map((k) => `${ATTR_LABELS[k]} ${a[k]}`).join(', ')}">`,
   );
   for (const t of [25, 50, 75, 100])
     parts.push(`<polygon points="${ring(t)}" fill="none" stroke="rgba(186,230,253,${t === 100 ? 0.45 : 0.15})" stroke-width="1"/>`);

@@ -570,8 +570,7 @@ button {
 }
 
 .card .radar svg {
-  overflow: visible;
-  width: min(330px, 70vw);
+  width: min(420px, 84vw);
   height: auto;
 }
 
