@@ -131,6 +131,15 @@ describe('Leaderboard', () => {
     expect(lines[1]).toMatch(/^2026-11-30,1,ACE,88,sniper,88,88,88,88,88,/);
   });
 
+  it('latest() returns the most recent run of the day, not the best', () => {
+    const lb = new Leaderboard(new MemStorage());
+    lb.add(entry(90, '2026-11-30', { at: 1 }));
+    const last = entry(20, '2026-11-30', { at: 5 });
+    lb.add(last);
+    expect(lb.latest('2026-11-30')!.id).toBe(last.id);
+    expect(lb.latest('2026-01-01')).toBeNull();
+  });
+
   it('reports today stats: plays, best and average', () => {
     const lb = new Leaderboard(new MemStorage());
     lb.add(entry(40));
