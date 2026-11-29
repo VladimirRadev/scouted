@@ -1,0 +1,25 @@
+{
+  "name": "scouted",
+  "version": "1.0.0",
+  "private": true,
+  "description": "SCOUTED - a 60-second esports combine for event booths: five skill drills, a pro-style scouting report, and an offline live leaderboard.",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --port 4173",
+    "booth": "vite build && vite preview --port 4173 --host 127.0.0.1",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "5.9.3",
+    "vite": "7.3.8",
+    "vitest": "4.1.12"
+  },
+  "dependencies": {
+    "qrcode-generator": "2.0.4"
+  }
+}
