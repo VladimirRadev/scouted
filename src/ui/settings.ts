@@ -9,7 +9,11 @@ const DEFAULTS: Settings = { eventName: 'LIVE EVENT', sound: true };
 export function loadSettings(): Settings {
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? { ...DEFAULTS, ...(JSON.parse(raw) as Partial<Settings>) } : { ...DEFAULTS };
+    const v = raw ? (JSON.parse(raw) as Partial<Settings>) : {};
+    return {
+      eventName: typeof v.eventName === 'string' ? v.eventName.slice(0, 40) : DEFAULTS.eventName,
+      sound: typeof v.sound === 'boolean' ? v.sound : DEFAULTS.sound,
+    };
   } catch {
     return { ...DEFAULTS };
   }

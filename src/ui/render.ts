@@ -66,6 +66,8 @@ const BRIDGES: [number, number][] = [
 export class Renderer {
   private ctx: CanvasRenderingContext2D;
   private dpr = 1;
+  private left = 0;
+  private top = 0;
   private w = 0;
   private h = 0;
   private arena: Arena = { w: 1600, h: 900 };
@@ -93,8 +95,12 @@ export class Renderer {
 
   resize(): void {
     this.dpr = Math.min(window.devicePixelRatio || 1, 2);
-    this.w = Math.floor(window.innerWidth * this.dpr);
-    this.h = Math.floor(window.innerHeight * this.dpr);
+    // Size the pixel buffer from the element's real box so drawing and input mapping always agree.
+    const box = this.canvas.getBoundingClientRect();
+    this.left = box.left;
+    this.top = box.top;
+    this.w = Math.max(1, Math.floor((box.width || window.innerWidth) * this.dpr));
+    this.h = Math.max(1, Math.floor((box.height || window.innerHeight) * this.dpr));
     this.canvas.width = this.w;
     this.canvas.height = this.h;
     this.bg = this.makeBackground();
@@ -118,7 +124,9 @@ export class Renderer {
 
   /** Client (CSS pixel) coordinates -> arena units. */
   toArena(clientX: number, clientY: number): Vec {
-    return { x: (clientX * this.dpr - this.ox) / this.scale, y: (clientY * this.dpr - this.oy) / this.scale };
+    const x = (clientX - this.left) * (this.w / Math.max(1, this.canvas.clientWidth || this.w / this.dpr));
+    const y = (clientY - this.top) * (this.h / Math.max(1, this.canvas.clientHeight || this.h / this.dpr));
+    return { x: (x - this.ox) / this.scale, y: (y - this.oy) / this.scale };
   }
 
   // ---------- effects ----------

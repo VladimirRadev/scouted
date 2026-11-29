@@ -72,7 +72,10 @@ function boot(): void {
       handle(session.playAgain(now(), newSeed(), arena));
     },
     nextPlayer: () => handle(session.nextPlayer(now())),
-    openStaff: () => openStaff(),
+    openStaff: () => {
+      // Never interrupt a fan mid-run.
+      if (session.phase === 'attract' || session.phase === 'results' || ui.current === 'staff') openStaff();
+    },
     key: () => sfx.key(),
   });
 
@@ -355,7 +358,13 @@ function boot(): void {
   });
 
   // ---------- staff panel ----------
+  // Closes itself after 30 s without input, so a panel left open never blocks the next fan.
+  let staffTouched = 0;
+  const STAFF_IDLE_MS = 30_000;
+  uiRoot.addEventListener('pointerdown', () => (staffTouched = now()));
+  document.addEventListener('keydown', () => (staffTouched = now()));
   function openStaff(): void {
+    staffTouched = now();
     const day = dayKeyOf(new Date());
     const list = board
       .today(day, 30)
@@ -387,7 +396,9 @@ function boot(): void {
           if (!b) return;
           const rm = b.getAttribute('data-rm');
           const act = b.getAttribute('data-act');
+          staffTouched = now();
           if (rm) {
+            if (!confirm('Remove this entry from the leaderboard?')) return;
             board.remove(rm);
             channel?.postMessage({ type: 'entry', id: rm });
             openStaff();
@@ -427,7 +438,26 @@ function boot(): void {
 
   // ---------- main loop ----------
   let lastCountdown = -1;
+  // The loop must survive any exception: schedule first, and on an error reset to a clean attract screen.
+  let loopErrors = 0;
   function frame(): void {
+    if (!(soakRuns && soak.done)) requestAnimationFrame(frame);
+    try {
+      step();
+    } catch (err) {
+      loopErrors++;
+      soak.errors++;
+      console.error('frame error', err);
+      try {
+        handle(session.nextPlayer(now()));
+      } catch {
+        /* keep the loop alive */
+      }
+    }
+  }
+  (window as unknown as { __loopErrors: () => number }).__loopErrors = () => loopErrors;
+
+  function step(): void {
     const steps = soakRuns ? 24 : 1;
     const t0 = performance.now();
     for (let i = 0; i < steps; i++) {
@@ -440,6 +470,7 @@ function boot(): void {
       if (session.phase === 'attract' && ui.current === 'attract') demoStep(t);
     }
     const t = now();
+    if (ui.current === 'staff' && t - staffTouched > STAFF_IDLE_MS) handle(session.nextPlayer(t));
     if (session.phase === 'intro') ui.updateIntro(session.introLeftMs(t), SESSION_DEFAULTS.introMs);
     if (session.phase === 'results') {
       const left = Math.ceil(session.resultsLeftMs(t) / 1000);
@@ -467,9 +498,7 @@ function boot(): void {
         const heap = soak.heapMB;
         soakEl.textContent = `SOAK ${soak.runs}/${soakRuns} runs\nheap ${heap[0] ?? '-'} MB -> ${heap.at(-1) ?? '-'} MB\nerrors ${soak.errors}${soak.done ? '\nDONE' : ''}`;
       }
-      if (soak.done) return;
     }
-    requestAnimationFrame(frame);
   }
 
   showAttract();

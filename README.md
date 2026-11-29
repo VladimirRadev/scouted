@@ -19,7 +19,7 @@ home. SCOUTED answers each one:
 
 | Booth problem | What SCOUTED does |
 |---|---|
-| The line must move | One run is about 60 seconds: five drills of 8-12 s, each with a 1.7 s title card. The report resets itself after 25 s. |
+| The line must move | One run is about 60 seconds: five drills of 8 to 19 s, each with a 1.7 s title card. The report resets itself after 25 s. |
 | No time for a tutorial | One input everywhere: point and click (or tap). Each drill has one sentence of instructions. |
 | Fans want a reason to come back | A daily leaderboard on a second screen, a "NEW #1" banner, and a player type to argue about. |
 | The fan should take something home | A QR code on the report opens the same card on the fan's phone. The card is encoded in the link itself, so no server stores anything. |
@@ -52,14 +52,17 @@ player", staff close) goes through the same `clearRun()`, so nothing from one pl
 | Situation | What happens |
 |---|---|
 | Nobody types a callsign for 30 s | back to the attract screen |
-| No input at all for 15 s during a run (player walked away) | run aborted, no score saved, back to attract |
+| Player walked away: no input for 20 s inside a drill, or two whole drills in a row without input | run aborted, no score saved, back to attract |
 | Report screen untouched for 25 s | back to attract (a touch restarts the countdown) |
 | Browser storage blocked or full | the game keeps running from memory |
-| Leaderboard data corrupted | the board starts empty and the bad copy is kept under `scouted.board.v1.corrupt` |
+| Leaderboard data corrupted or tampered with (every stored entry is checked: callsign A-Z/0-9, integer scores 0-100, known player type) | the board starts empty and the bad copy is kept under `scouted.board.v1.corrupt` |
+| Two game tabs open by mistake | each write re-reads storage first, so neither tab erases the other's scores |
+| Staff panel left open | it closes itself after 30 s without input; it cannot be opened during a run |
+| Any unexpected error in the frame loop | the loop keeps running and the booth resets to the attract screen |
 | Rude callsign | a short blocklist turns it into a guest name; staff can remove any entry from the staff panel |
 
-**Bounded memory and storage.** Particles (240), floating texts (24) and feedback events (64 per drill) use fixed
-caps. The leaderboard keeps at most 200 entries per day, 14 days and an all-time top 50, so a busy weekend cannot fill
+**Bounded memory and storage.** Particles (240), floating texts (24) and queued feedback events (64 between two
+frames) use fixed caps. The leaderboard keeps at most 200 entries per day, 14 days and an all-time top 50, so a busy weekend cannot fill
 `localStorage`.
 
 **Soak tests.**
@@ -79,7 +82,7 @@ caches both pages after the first load, so a tablet in kiosk mode keeps working 
 
 ```bash
 npm ci --ignore-scripts      # no install scripts are needed
-npm test                     # 86 unit tests (Vitest)
+npm test                     # 98 unit tests (Vitest)
 npm run booth                # production build served on http://127.0.0.1:4173
 ```
 
