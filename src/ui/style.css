@@ -411,7 +411,7 @@ button {
 }
 
 .card {
-  width: min(980px, 100%);
+  width: min(1120px, 100%);
   display: grid;
   grid-template-columns: 1.05fr 1fr;
   gap: clamp(14px, 2vw, 26px);

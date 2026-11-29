@@ -190,6 +190,9 @@ function boot(): void {
     for (const ev of events) {
       if (ev.type === 'phase') {
         document.body.classList.toggle('in-drill', ev.phase === 'drill');
+        // Exposed for tests and the video recorder (markers per drill).
+        document.body.dataset.phase = ev.phase;
+        document.body.dataset.drill = String(session.drillIndex);
         if (ev.phase === 'attract') {
           demo = null;
           renderer.clearEffects();

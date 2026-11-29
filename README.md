@@ -1,0 +1,133 @@
+# SCOUTED: the 60-second esports combine
+
+**Five skill drills. One minute. Every fan leaves with a pro-style scouting report.**
+
+SCOUTED is a booth mini game for esports events (Cloud9 x JetBrains "Sky's The Limit" hackathon, Category 3: Event
+Mini Game). A fan taps the screen, types a callsign, and plays five 10-second drills that test the skills competitive
+players actually train. The game then prints a scouting report the way a pro team scouts a prospect: an overall
+rating, a player type, a radar chart of five attributes and two scout notes with real numbers. A second monitor shows
+the live leaderboard of the day. Everything runs in a browser, on one machine, with no network.
+
+- Play it: `https://vladimirradev.github.io/scouted/` (static build; see [Run it](#run-it) for the booth setup)
+- Demo video (under 3 minutes): _link added on submission_
+- Category: **3, Event Mini Game**
+
+## Why a combine
+
+A booth game has three jobs: keep the line moving, be understood in two seconds, and give the fan something to take
+home. SCOUTED answers each one:
+
+| Booth problem | What SCOUTED does |
+|---|---|
+| The line must move | One run is about 60 seconds: five drills of 8-12 s, each with a 1.7 s title card. The report resets itself after 25 s. |
+| No time for a tutorial | One input everywhere: point and click (or tap). Each drill has one sentence of instructions. |
+| Fans want a reason to come back | A daily leaderboard on a second screen, a "NEW #1" banner, and a player type to argue about. |
+| The fan should take something home | A QR code on the report opens the same card on the fan's phone. The card is encoded in the link itself, so no server stores anything. |
+| Skills should matter | Each drill measures a skill competitive players train (table below), so the score means something to a gamer. |
+
+### The five drills
+
+| # | Drill | What the player does | Skill it measures | Score anchor |
+|---|---|---|---|---|
+| 1 | **Reaction** | Waits for the red screen to turn blue, then clicks. 3 tries; an early click costs a 500 ms penalty. | first-shot reaction | 170 ms average = 100, 470 ms = 0 |
+| 2 | **Flick** | Clicks targets that appear far from the previous one, for 10 s. A miss costs half a hit. | flick aim | 17 effective hits = 100, 3 = 0 |
+| 3 | **Tracking** | Keeps the cursor (or finger) on an orb that drifts along a smooth random path for 8 s. | tracking | 85% time on target = 100, 15% = 0 |
+| 4 | **Shoot / Hold** | Red spikes are enemies, blue shields are teammates. Shoot only enemies. Targets get faster. | target discrimination under time pressure | accuracy x speed; friendly fire counts 1.5x |
+| 5 | **Map Awareness** | 2-3 enemy pings flash on an original minimap for 0.9 s; the player taps where they were. 3 rounds. | minimap awareness and recall | 4% average error = 100, 30% = 0 |
+
+The overall rating is the mean of the five drill scores (0-99). The player type comes from the strongest attribute
+(Entry Fragger, Sniper, Anchor, Clutch Specialist, Shotcaller), with two special cases: a strong, even profile is a
+Franchise Player, a very low one is Undiscovered. All names, art and sounds are original; nothing comes from a Riot
+or Valve game.
+
+## Built for repeated booth use
+
+The judging asks for "a complete playable loop" and "suitability for repeated booth use". This is how SCOUTED meets
+both, and how it is tested.
+
+**One state machine, one reset path.** `src/core/session.ts` is a pure, clock-driven state machine:
+`attract -> callsign -> intro/drill x5 -> results -> attract`. Every way out of a run (finished, walked away, "Next
+player", staff close) goes through the same `clearRun()`, so nothing from one player can leak into the next one.
+
+| Situation | What happens |
+|---|---|
+| Nobody types a callsign for 30 s | back to the attract screen |
+| No input at all for 15 s during a run (player walked away) | run aborted, no score saved, back to attract |
+| Report screen untouched for 25 s | back to attract (a touch restarts the countdown) |
+| Browser storage blocked or full | the game keeps running from memory |
+| Leaderboard data corrupted | the board starts empty and the bad copy is kept under `scouted.board.v1.corrupt` |
+| Rude callsign | a short blocklist turns it into a guest name; staff can remove any entry from the staff panel |
+
+**Bounded memory and storage.** Particles (240), floating texts (24) and feedback events (64 per drill) use fixed
+caps. The leaderboard keeps at most 200 entries per day, 14 days and an all-time top 50, so a busy weekend cannot fill
+`localStorage`.
+
+**Soak tests.**
+- `tests/session.test.ts` plays **500 back-to-back runs** with a bot player through the real state machine and checks
+  that every run finishes exactly once and that nothing survives between players. This test found a real bug during
+  development: `(start + 10000) - start` can be `9999.999...` in floating point, so a drill could never end and the
+  booth would have frozen on "Shoot / Hold". The fix (compare against the stored end time) has its own regression tests.
+- `?soak=N` runs N full bot-played runs in a real browser with the real renderer, DOM screens, leaderboard writes and
+  QR codes (24 simulated frames per animation frame). Result on this project's machine: see
+  [Soak result](#soak-result).
+
+**Works without Wi-Fi.** There is no backend. The leaderboard lives in `localStorage`; the monitor page reads the
+same storage and gets updates through `BroadcastChannel`, the `storage` event and a 3-second poll. A service worker
+caches both pages after the first load, so a tablet in kiosk mode keeps working offline.
+
+## Run it
+
+```bash
+npm ci --ignore-scripts      # no install scripts are needed
+npm test                     # 86 unit tests (Vitest)
+npm run booth                # production build served on http://127.0.0.1:4173
+```
+
+At the booth:
+1. Open `http://127.0.0.1:4173/?kiosk` on the play screen (mouse or touch screen). The first tap goes fullscreen.
+2. Open the staff panel (tap the top-left corner three times, or press `Ctrl+Shift+S`) and click **Open leaderboard
+   monitor**. Drag that window to the second screen and press F11.
+3. In the staff panel, set the event name, turn sound on or off, export the day as CSV, or remove an entry.
+
+Other modes: `?autoplay=0.7&name=NOVA` lets a bot play one run with a visible cursor (used for the demo video);
+`?soak=300` runs the browser endurance test; `index.html#card=...` shows a take-home card.
+
+## Soak result
+
+_Filled from `?soak=300` in Chrome; raw numbers in the submission notes._
+
+## Architecture
+
+```
+src/core/          pure TypeScript, no DOM, 100% of the game rules, all unit-tested
+  drills/*.ts      the five drills as clock-driven models: start / update(now) / pointerDown / result
+  scoring.ts       score curves (0-100) per drill
+  report.ts        overall rating, tier, player type, scout notes, callsign rules
+  session.ts       the booth state machine (idle resets, play again, next player)
+  bot.ts           a simulated player with a skill level (attract demo, soak tests, demo video)
+  leaderboard.ts   bounded offline leaderboard (daily, all-time, CSV export, recovery)
+  share.ts         the take-home card encoded in the URL, with a checksum
+src/ui/            canvas renderer, DOM screens, Web Audio synth, radar chart (SVG)
+src/main.ts        game page: wiring, input, staff panel, autoplay and soak modes
+src/board.ts       leaderboard monitor page
+public/sw.js       offline cache
+```
+
+Drills receive time as an argument instead of reading a clock, so the tests replay a drill frame by frame with exact
+inputs, and the soak mode can run the real game faster than real time.
+
+## JetBrains tools
+
+_This section lists exactly which JetBrains tool did what; it is completed together with the IDE evidence (the
+`.idea` folder and screenshots)._
+
+## Original content and privacy
+
+- All graphics are drawn at runtime on a canvas or as SVG; all sounds are synthesized with the Web Audio API; fonts
+  are the system fonts. No third-party art, sound or game names.
+- The game stores only a callsign (A-Z, 0-9, up to 8 characters) and the scores, on the booth device. The QR link
+  carries the card in the URL fragment, which browsers never send to a server.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
