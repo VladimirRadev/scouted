@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import { Bot } from '../src/core/bot';
+import { mulberry32 } from '../src/core/rng';
+import { BoothSession, SESSION_DEFAULTS, type SessionEvent } from '../src/core/session';
+import { ARENA } from './helpers';
+
+const FRAME = 1000 / 60;
+
+/** Play one full run with a bot; returns the events and the end time. */
+function playRun(s: BoothSession, start: number, seed: number, skill: number, name = 'ACE') {
+  const events: SessionEvent[] = [];
+  let now = start;
+  events.push(...s.begin(now));
+  events.push(...s.submitCallsign(name, now, seed, ARENA));
+  const bot = new Bot(mulberry32(seed + 1), skill);
+  for (let i = 0; i < 60 * 120 && s.phase !== 'results'; i++) {
+    now += FRAME;
+    events.push(...s.tick(now));
+    const d = s.activeDrill();
+    if (d) for (const a of bot.step(d, now)) {
+      if (a.type === 'move') s.pointerMove(a.p, now);
+      else s.pointerDown(a.p, now);
+    }
+  }
+  return { events, now };
+}
+
+describe('BoothSession', () => {
+  it('runs attract -> callsign -> five drills -> results, in about a minute', () => {
+    const s = new BoothSession();
+    expect(s.phase).toBe('attract');
+    const { events, now } = playRun(s, 0, 1, 0.8);
+    expect(s.phase).toBe('results');
+    const finished = events.filter((e) => e.type === 'finished');
+    expect(finished).toHaveLength(1);
+    const report = s.report!;
+    expect(report.callsign).toBe('ACE');
+    expect(report.results.map((r) => r.kind)).toEqual(['reaction', 'flick', 'tracking', 'decision', 'awareness']);
+    expect(now).toBeGreaterThan(45_000);
+    expect(now).toBeLessThan(75_000);
+  });
+
+  it('shows a short intro card before each drill', () => {
+    const s = new BoothSession();
+    s.begin(0);
+    s.submitCallsign('ACE', 0, 1, ARENA);
+    expect(s.phase).toBe('intro');
+    expect(s.drillIndex).toBe(0);
+    s.tick(SESSION_DEFAULTS.introMs - 1);
+    expect(s.phase).toBe('intro');
+    s.tick(SESSION_DEFAULTS.introMs);
+    expect(s.phase).toBe('drill');
+    expect(s.activeDrill()?.kind).toBe('reaction');
+  });
+
+  it('a better bot gets a better overall rating', () => {
+    const good = new BoothSession();
+    playRun(good, 0, 7, 0.95);
+    const bad = new BoothSession();
+    playRun(bad, 0, 7, 0.1);
+    expect(good.report!.overall).toBeGreaterThan(bad.report!.overall + 25);
+  });
+
+  it('a player who walks away mid-run is reset to attract with no score', () => {
+    const s = new BoothSession();
+    s.begin(0);
+    s.submitCallsign('AFK', 0, 3, ARENA);
+    let events: SessionEvent[] = [];
+    for (let now = 0; now < 60_000 && s.phase !== 'attract'; now += FRAME) events = events.concat(s.tick(now));
+    expect(s.phase).toBe('attract');
+    expect(events.some((e) => e.type === 'aborted')).toBe(true);
+    expect(events.some((e) => e.type === 'finished')).toBe(false);
+    expect(s.report).toBeNull();
+  });
+
+  it('the results screen returns to attract on its own', () => {
+    const s = new BoothSession();
+    const { now } = playRun(s, 0, 2, 0.6);
+    s.tick(now + SESSION_DEFAULTS.resultsIdleMs - 10);
+    expect(s.phase).toBe('results');
+    s.tick(now + SESSION_DEFAULTS.resultsIdleMs + 10);
+    expect(s.phase).toBe('attract');
+    expect(s.report).toBeNull();
+    expect(s.activeDrill()).toBeNull();
+  });
+
+  it('the callsign screen times out back to attract', () => {
+    const s = new BoothSession();
+    s.begin(0);
+    expect(s.phase).toBe('callsign');
+    s.tick(SESSION_DEFAULTS.callsignIdleMs + 1);
+    expect(s.phase).toBe('attract');
+  });
+
+  it('touching the callsign screen keeps it alive', () => {
+    const s = new BoothSession();
+    s.begin(0);
+    s.touch(SESSION_DEFAULTS.callsignIdleMs - 100);
+    s.tick(SESSION_DEFAULTS.callsignIdleMs + 1);
+    expect(s.phase).toBe('callsign');
+  });
+
+  it('an empty callsign gets a guest name', () => {
+    const s = new BoothSession();
+    s.begin(0);
+    s.submitCallsign('!!!', 0, 5, ARENA);
+    expect(s.callsign).toMatch(/^SKY\d{3}$/);
+  });
+
+  it('500 back-to-back runs: every run finishes once and nothing leaks between players', () => {
+    const s = new BoothSession();
+    let t = 0;
+    let finished = 0;
+    for (let i = 0; i < 500; i++) {
+      const { events, now } = playRun(s, t, 1000 + i, (i % 10) / 10);
+      finished += events.filter((e) => e.type === 'finished').length;
+      expect(s.report!.results).toHaveLength(5);
+      s.nextPlayer(now);
+      expect(s.phase).toBe('attract');
+      expect(s.report).toBeNull();
+      expect(s.activeDrill()).toBeNull();
+      expect(s.drillIndex).toBe(0);
+      t = now + 1;
+    }
+    expect(finished).toBe(500);
+  }, 60_000);
+
+  it('play again keeps the callsign and starts a fresh run', () => {
+    const s = new BoothSession();
+    const { now } = playRun(s, 0, 4, 0.5, 'REMATCH');
+    s.playAgain(now, 99, ARENA);
+    expect(s.phase).toBe('intro');
+    expect(s.callsign).toBe('REMATCH');
+    expect(s.drillIndex).toBe(0);
+    expect(s.report).toBeNull();
+  });
+});
