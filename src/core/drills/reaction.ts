@@ -109,7 +109,7 @@ export class ReactionDrill implements Drill {
     };
   }
 
-  view(): DrillView {
+  view(_now?: number): DrillView {
     return {
       kind: 'reaction',
       phase: this.phase,
@@ -123,7 +123,7 @@ export class ReactionDrill implements Drill {
     return this.q.drain();
   }
 
-  progress(): number {
+  progress(_now?: number): number {
     return this.finished ? 1 : this.trial / TRIALS;
   }
 }

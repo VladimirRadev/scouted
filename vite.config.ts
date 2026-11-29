@@ -1,5 +1,4 @@
-import { defineConfig } from 'vite';
-import { resolve } from 'node:path';
+import { defineConfig } from 'vitest/config';
 
 // Relative base so the same build works from GitHub Pages, a USB stick or `npm run booth`.
 export default defineConfig({
@@ -7,10 +6,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     rollupOptions: {
-      input: {
-        main: resolve(import.meta.dirname, 'index.html'),
-        board: resolve(import.meta.dirname, 'board.html'),
-      },
+      input: { main: 'index.html', board: 'board.html' },
     },
   },
   test: {
