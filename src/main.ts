@@ -501,6 +501,15 @@ function boot(): void {
     }
   }
 
+  // ?debug: read-only hooks for the end-to-end input test (tools/input-check.mjs).
+  if (params.has('debug')) {
+    (window as unknown as { __scouted: unknown }).__scouted = {
+      phase: () => session.phase,
+      view: () => session.activeDrill()?.view(now()) ?? null,
+      toClient: (p: Vec) => renderer.toClient(p),
+    };
+  }
+
   showAttract();
   requestAnimationFrame(frame);
 

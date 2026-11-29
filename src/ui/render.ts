@@ -122,6 +122,13 @@ export class Renderer {
     this.oy = hud + m + (availH - this.arena.h * this.scale) / 2;
   }
 
+  /** Arena units -> client (CSS pixel) coordinates; the inverse of toArena (used by the input test). */
+  toClient(p: Vec): Vec {
+    const sx = Math.max(1, this.canvas.clientWidth || this.w / this.dpr) / this.w;
+    const sy = Math.max(1, this.canvas.clientHeight || this.h / this.dpr) / this.h;
+    return { x: this.left + (p.x * this.scale + this.ox) * sx, y: this.top + (p.y * this.scale + this.oy) * sy };
+  }
+
   /** Client (CSS pixel) coordinates -> arena units. */
   toArena(clientX: number, clientY: number): Vec {
     const x = (clientX - this.left) * (this.w / Math.max(1, this.canvas.clientWidth || this.w / this.dpr));
