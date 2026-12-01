@@ -116,19 +116,20 @@ export class Leaderboard {
       return empty();
     }
     if (!raw) return empty();
+    let parsed: unknown = null;
     try {
-      const parsed = JSON.parse(raw) as unknown;
-      if (parsed && typeof parsed === 'object' && !(parsed as Stored).plays) (parsed as Stored).plays = {};
-      if (!isValidStored(parsed)) throw new Error('shape');
-      return parsed;
+      parsed = JSON.parse(raw);
     } catch {
-      try {
-        this.storage.setItem(`${this.opts.key}.corrupt`, raw);
-      } catch {
-        /* nothing more we can do */
-      }
-      return empty();
+      /* not JSON: handled as corrupt below */
     }
+    if (parsed && typeof parsed === 'object' && !(parsed as Stored).plays) (parsed as Stored).plays = {};
+    if (isValidStored(parsed)) return parsed;
+    try {
+      this.storage.setItem(`${this.opts.key}.corrupt`, raw);
+    } catch {
+      /* nothing more we can do */
+    }
+    return empty();
   }
 
   /** Re-read storage (the leaderboard monitor calls this when another window saved). */

@@ -1,4 +1,4 @@
-import type { Drill, Vec } from '../src/core/types';
+import type { Drill } from '../src/core/types';
 
 export const ARENA = { w: 1600, h: 900 };
 
@@ -14,4 +14,3 @@ export function runFrames(drill: Drill, start: number, maxMs: number, onFrame: (
   return now;
 }
 
-export const far: Vec = { x: -500, y: -500 };

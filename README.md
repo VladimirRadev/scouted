@@ -2,7 +2,7 @@
 
 **Five skill drills. One minute. Every fan leaves with a pro-style scouting report.**
 
-SCOUTED is a booth mini game for esports events (Cloud9 x JetBrains "Sky's The Limit" hackathon, Category 3: Event
+SCOUTED is a booth mini-game for esports events (Cloud9 x JetBrains "Sky's The Limit" hackathon, Category 3: Event
 Mini Game). A fan taps the screen, types a callsign, and plays five 10-second drills that test the skills competitive
 players actually train. The game then prints a scouting report the way a pro team scouts a prospect: an overall
 rating, a player type, a radar chart of five attributes and two scout notes with real numbers. A second monitor shows

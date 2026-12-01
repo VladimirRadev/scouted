@@ -30,14 +30,14 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  // Pages: network first, so a redeploy reaches booth devices; the cache is the offline fallback.
+  // Pages: network first, so a new deployment reaches booth devices; the cache is the offline fallback.
   if (req.mode === 'navigate') {
     event.respondWith(
       (async () => {
         const cache = await caches.open(CACHE);
         try {
           const res = await fetch(req);
-          if (res.ok) cache.put(req, res.clone());
+          if (res.ok) event.waitUntil(cache.put(req, res.clone()));
           return res;
         } catch {
           return (await cache.match(req, { ignoreSearch: true })) ?? (await cache.match('./index.html')) ?? Response.error();
@@ -54,7 +54,7 @@ self.addEventListener('fetch', (event) => {
       if (hit) return hit;
       try {
         const res = await fetch(req);
-        if (res.ok) cache.put(req, res.clone());
+        if (res.ok) event.waitUntil(cache.put(req, res.clone()));
         return res;
       } catch {
         return (await cache.match('./index.html')) ?? Response.error();

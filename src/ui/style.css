@@ -329,10 +329,6 @@ button {
   color: var(--sky-900);
 }
 
-.key.wide {
-  grid-column: span 2;
-}
-
 .callsign .actions {
   display: flex;
   gap: 14px;

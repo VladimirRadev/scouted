@@ -11,6 +11,7 @@ export function clamp01(v: number): number {
 export function lerpScore(best: number, worst: number, value: number): number {
   if (best === worst) return value === best ? 100 : 0;
   // `+ 0` turns -0 (from 0 / negative span) into 0.
+  // noinspection PointlessArithmeticExpressionJS
   return Math.round(100 * clamp01((value - worst) / (best - worst))) + 0;
 }
 

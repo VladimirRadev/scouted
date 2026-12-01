@@ -75,7 +75,7 @@ export class Renderer {
   private ox = 0;
   private oy = 0;
   private bg: HTMLCanvasElement | null = null;
-  private cloud: HTMLCanvasElement;
+  private readonly cloud: HTMLCanvasElement;
   private particles: Particle[] = [];
   private floaters: Floater[] = [];
   private flashColor = '';
@@ -386,7 +386,7 @@ export class Renderer {
     const big = Math.min(w, h) * 0.16;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    let title = '';
+    let title: string;
     let sub = '';
     let color = '#ffffff';
     if (v.phase === 'wait') {
