@@ -10,6 +10,8 @@ Bonus prize entry "Best AI-Powered Workflow Story" for the Cloud9 x JetBrains "S
   that costs money, and every claim backed by a measurement.
 - Division of work: the agent wrote the code test-first; WebStorm held the project configuration, ran the test suite
   and the build, and inspected the whole code base; the developer decided what to fix.
+- Late in the project, one task ran through **JetBrains Air inside WebStorm** (see "What JetBrains Air did" below), with
+  a 50-second video of that session: https://youtu.be/35vjUYYDWrA
 
 ## What WebStorm did
 
@@ -39,6 +41,33 @@ Bonus prize entry "Best AI-Powered Workflow Story" for the Cloud9 x JetBrains "S
 The demo video shows these steps in the IDE: the project and its run configurations, the build, the Vitest run and
 the inspection results.
 
+## What JetBrains Air did
+
+In WebStorm, **New Session** (JetBrains Air) opened an agent session inside the IDE, with the Claude agent installed on
+this machine running in it. It got one task, typed into the Air session:
+
+> In tests/session.test.ts, add one test for an untested booth rule in src/core/session.ts: quietDrillsLimit (2). A
+> player who sits out exactly one drill (no input) but plays the drills around it must still finish the run, because
+> the quiet counter resets after an active drill; two silent drills in a row must abort the run back to attract with no
+> score. Use the helpers already in the test file. Do not change src/. Do not commit.
+
+The rule was real and untested: no test exercised the counter of drills without input or its reset. In 3 min 52 s the
+agent:
+- gave the test helper `playRun` an optional list of drills during which the bot sends no input (existing calls are
+  unchanged), and added the test "one silent drill is forgiven, two silent drills in a row abort the run" with three
+  cases: Flick silent (the run finishes), Flick and Shoot / Hold silent with Tracking played between them (the run
+  finishes), Flick and Tracking silent back to back (the booth returns to attract, one `aborted` event, no score, and
+  exactly three drill ends, which shows that this rule fired and not the separate 20-second idle rule);
+- said which case it added on its own and why: with only one silent drill the counter reaches 1 whether or not it
+  resets, so two silent drills separated by a played one is the smallest case that fails when the reset is missing;
+- proved it on a throwaway copy outside the repository: with the reset removed from `src/core/session.ts`, the new
+  test failed with `expected 'attract' to be 'results'`;
+- ran the session test file (13 of 13 passed) and `tsc --noEmit`.
+
+The change was then reviewed in WebStorm's diff viewer, the whole suite ran in the IDE's Vitest runner (**99 of 99
+passed**), and it was committed as **3bf74d9** ("Test the quiet-drills rule in the booth session"). The video of the
+session: https://youtu.be/35vjUYYDWrA
+
 ## What the AI agent did well
 
 1. **Turned the judging text into a test plan.** The Category 3 page asks for "a complete playable loop" and
@@ -65,5 +94,6 @@ the inspection results.
 
 ## Numbers
 
-- More than 20 small commits, 98 unit tests, a 500-run state-machine soak test and a 300-run browser soak.
+- More than 20 small commits, 99 unit tests, a 500-run state-machine soak test and a 300-run browser soak.
 - One WebStorm inspection pass: 7 files changed, every real finding fixed in one commit.
+- One JetBrains Air session: one new test for an untested booth rule, proven to catch the bug it guards against.
