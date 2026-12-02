@@ -1,0 +1,69 @@
+# How SCOUTED was built with WebStorm and an AI coding agent
+
+Bonus prize entry "Best AI-Powered Workflow Story" for the Cloud9 x JetBrains "Sky's The Limit" hackathon 2026.
+
+## The setup
+
+- One developer (Vladimir Radev), one AI coding agent (Claude Code, model Claude Opus) working in the terminal, and
+  **WebStorm 2026.3** as the IDE, licensed with the hackathon's All Products Pack code.
+- The rules the developer gave the agent: tests before logic, small commits, no third-party art or sound, nothing
+  that costs money, and every claim backed by a measurement.
+- Division of work: the agent wrote the code test-first; WebStorm held the project configuration, ran the test suite
+  and the build, and inspected the whole code base; the developer decided what to fix.
+
+## What WebStorm did
+
+1. **Project setup that travels with the repository.** `.idea/` is committed without the personal workspace files:
+   `dist/` and the local code graph are excluded from indexing, `public/` is a resource root (so `./icon.svg` and
+   `./manifest.webmanifest` resolve inside the HTML pages) and a project dictionary knows the game's words (callsign,
+   shotcaller). A judge who opens the folder in WebStorm gets the same setup.
+2. **Shared run configurations** in `.run/`: "All tests (Vitest)", "npm build", "npm booth", "npm dev",
+   "npm typecheck". The booth build and the local server run from the IDE's Run window.
+3. **The Vitest runner.** All 98 tests (score curves, the five drills, the report, the booth state machine with 500
+   back-to-back runs, the leaderboard, the share code) run in WebStorm's test runner: 98 of 98 passed in 5.9 s
+   ([screenshot](docs/webstorm-vitest.png)).
+4. **Code > Inspect Code over the whole project** found 34 warnings, 10 weak warnings, 2 grammar errors, 76 typos and
+   3 style suggestions ([screenshot](docs/webstorm-inspect-code.png)). Sorting them was the useful part:
+   - **Real, fixed:** the service worker stored responses for offline use without waiting for the write, so the
+     browser could stop the worker before the copy was saved; it now uses `event.waitUntil(cache.put(...))`. The
+     leaderboard loader threw an exception only to catch it two lines later; it is now plain control flow with the
+     same recovery for a corrupted copy. A dead CSS rule, an unused test helper, a field that should be `readonly`
+     and a redundant initializer were removed. Two grammar slips in the README and a code comment were fixed.
+   - **Kept on purpose:** `Math.round(...) + 0` in the score curve looks pointless, but it turns `-0` into `0`; it is
+     marked with a `noinspection` comment that says why.
+   - **Not defects:** fonts set through `var(--display)` (the custom property ends in a generic family), CSS classes
+     that TypeScript adds through template strings, service-worker globals the IDE does not type in a plain `.js`
+     file, and British spellings. The game's own words went into the project dictionary instead of being "fixed".
+   All of it is one commit, "Fix WebStorm Inspect Code findings", checked again by the 98 tests and `tsc --noEmit`.
+
+The demo video shows these steps in the IDE: the project and its run configurations, the build, the Vitest run and
+the inspection results.
+
+## What the AI agent did well
+
+1. **Turned the judging text into a test plan.** The Category 3 page asks for "a complete playable loop" and
+   "resetting cleanly between players and remaining responsive during sustained use". The agent made the booth flow
+   one pure state machine and wrote a test for each sentence: every exit path, the idle timeouts, and 500
+   back-to-back runs.
+2. **Made time an input.** Every drill takes `now` as an argument. That one design choice let the tests replay a drill
+   frame by frame, let a bot player play the real game, and let the browser run the game 24 times faster than real
+   time for a soak test.
+3. **Found a bug a human would only meet at the booth.** The 500-run test froze on run 5 in the "Shoot / Hold" drill.
+   The agent traced it to floating point: `(start + 10000) - start` is `9999.999999999998` for some start times, so
+   `done()` never became true. It searched for start times that reproduce it (8216.666... ms for the 10 s drill,
+   216.666... ms for the 8 s drill), wrote regression tests with exactly those values, showed that they fail on the
+   old code and pass on the fix, and committed the fix on its own ("Fix timed drills that could never end").
+4. **Checked its own UI with screenshots.** The agent drove a Chrome tab over the DevTools protocol, let the bot play
+   at desktop (1600x900) and phone (390x844) sizes, looked at contact sheets of the frames, and fixed what it saw:
+   reaction text overflowing on phones, the HUD title colliding with the stats line, clipped radar labels.
+5. **Used a second AI as an independent reviewer.** A separate reviewer agent read the code cold and found ten real
+   defects, among them: a leaderboard copy that parses as JSON but has bad contents would freeze the booth; phone taps
+   landed about 45 px off because the canvas used `100vh`; and the service worker served `index.html` cache-first
+   under a fixed cache name, so a new deployment would never reach a kiosk. Each logic fix got a failing test first.
+6. **Measured instead of claiming.** The browser soak (`?soak=300`) ran 300 full runs in Chrome with 0 errors; the
+   retained JS heap after forced garbage collection went from 1.3 MB (run 2) to 2.1 MB (run 283), see the README.
+
+## Numbers
+
+- More than 20 small commits, 98 unit tests, a 500-run state-machine soak test and a 300-run browser soak.
+- One WebStorm inspection pass: 7 files changed, every real finding fixed in one commit.

@@ -133,8 +133,29 @@ inputs, and the soak mode can run the real game faster than real time.
 
 ## JetBrains tools
 
-_This section lists exactly which JetBrains tool did what; it is completed together with the IDE evidence (the
-`.idea` folder and screenshots)._
+**WebStorm 2026.3** (licensed with the hackathon's All Products Pack code) is the IDE of this project. What it did,
+with the evidence in this repository:
+
+| What | Where to see it |
+|---|---|
+| Shared project settings: `dist/` and the local code graph excluded from indexing, `public/` marked as a resource root (so `./icon.svg` and `./manifest.webmanifest` resolve in the HTML), a project dictionary with the game's words (callsign, shotcaller, ...) | [`.idea/`](.idea) (personal workspace files are git-ignored) |
+| Shared run configurations: **All tests (Vitest)**, **npm build**, **npm booth**, **npm dev**, **npm typecheck** | [`.run/`](.run) |
+| The whole suite in WebStorm's Vitest test runner: **98 of 98 tests passed** in 5.9 s | [`docs/webstorm-vitest.png`](docs/webstorm-vitest.png), the demo video |
+| **Code > Inspect Code** over the whole project: 34 warnings, 10 weak warnings, 2 grammar errors, 76 typos, 3 style suggestions | [`docs/webstorm-inspect-code.png`](docs/webstorm-inspect-code.png), the demo video |
+
+What the inspection changed (commit "Fix WebStorm Inspect Code findings"):
+- The service worker wrote responses into its cache without waiting for the write (`ES6MissingAwait`); it now calls
+  `event.waitUntil(cache.put(...))`, so the browser keeps the worker alive until the copy for offline use is stored.
+- The leaderboard loader threw an exception only to catch it two lines later (`ExceptionCaughtLocallyJS`); it is now
+  plain control flow, with the same recovery path for a corrupted copy.
+- Dead code removed: a CSS rule for a keypad key that no longer exists, an unused test helper; a field made `readonly`;
+  a redundant initializer removed.
+- The deliberate `+ 0` in the score curve (it turns `-0` into `0`) is kept and marked with a `noinspection` comment.
+
+What is left in the report and why it is not a defect: `font-family: var(--display)` (the custom property already ends
+in a generic family, the inspection cannot see through `var()`), CSS classes that TypeScript adds through template
+strings, service-worker globals (`clients`, `skipWaiting`) that the IDE does not type in a plain `.js` file, and
+British spellings.
 
 ## Original content and privacy
 
