@@ -1,0 +1,14 @@
+import{L as T,s as y,B as w,l as A,d as L,A as $,e as t,p as O,q as D,r as C}from"./style-Hpp12PMp.js";const B=document.getElementById("board"),n=new T(y()),f=10;let S=null,p=new Set,h=!0;function u(){n.reload();const a=A(),o=L(new Date),l=n.today(o,f),g=n.latest(o),i=n.allTime(1)[0],r=n.stats(o),c=[];for(let s=0;s<f;s++){const e=l[s];if(!e){c.push(`<div class="brow empty"><span class="rk">${s+1}</span><span class="cs">-</span><span></span><span class="ov"></span></div>`);continue}const E=!h&&!p.has(e.id);c.push(`<div class="brow ${s===0?"top1":""} ${E?"fresh":""}"><span class="rk">${s+1}</span><span class="cs">${t(e.callsign)}</span><span class="ar">${$[e.archetype]?.title??""}</span><span class="ov">${e.overall}</span></div>`)}const v=D(0,"M");v.addData(O()),v.make(),B.innerHTML=`
+    <header class="board-head">
+      <div><div class="eyebrow">${t(a.eventName)} · LIVE LEADERBOARD</div><h1 class="logo">SCOUTED</h1></div>
+      <div class="date">TODAY'S TOP SCOUTS<b>${new Date().toLocaleDateString(void 0,{weekday:"long",day:"numeric",month:"long"})}</b></div>
+    </header>
+    <main class="board-main">
+      <div class="board-list">${c.join("")}</div>
+      <aside class="board-side">
+        ${g?k(g):'<div class="panel"><h3>LATEST SCOUT</h3><div class="meta">Waiting for the first player...</div></div>'}
+        ${i?`<div class="panel"><h3>ALL-TIME BEST</h3><div class="row"><span class="rk">1</span><span class="cs">${t(i.callsign)}</span><span class="ov">${i.overall}</span></div><div class="meta">${t(i.day)}</div></div>`:""}
+        <div class="panel" style="display:flex;gap:14px;align-items:center"><div class="qr"><div class="code">${v.createSvgTag({cellSize:4,margin:0,scalable:!0})}</div></div><div class="meta">Practice on your phone,<br/>then beat the board here.</div></div>
+      </aside>
+    </main>
+    <footer class="board-foot"><span>SCOUTED TODAY <b>${r.plays}</b></span><span>AVERAGE <b>${r.average}</b></span><span>BEST <b>${r.best}</b></span><span>5 DRILLS · 60 SECONDS</span></footer>`;const d=l[0]?.id??null;if(!h&&d&&d!==S&&!p.has(d)){const s=document.createElement("div");s.className="banner",s.textContent=`NEW #1: ${l[0].callsign}`,document.body.appendChild(s),setTimeout(()=>s.remove(),3200)}S=d,p=new Set(l.map(s=>s.id)),h=!1}function k(a){return`<div class="panel latest"><h3>LATEST SCOUT</h3><div class="who">${t(a.callsign)} <span style="color:var(--gold)">${a.overall}</span></div><div class="meta">${$[a.archetype]?.title??""}</div><div class="radar">${C(a.attrs,{size:260})}</div></div>`}let b=!1;function m(){b||(b=!0,requestAnimationFrame(()=>{b=!1,u()}))}"BroadcastChannel"in window&&new BroadcastChannel("scouted").addEventListener("message",m);window.addEventListener("storage",a=>{a.key===w&&m()});setInterval(m,3e3);u();"serviceWorker"in navigator&&navigator.serviceWorker.register("./sw.js").catch(()=>{});
