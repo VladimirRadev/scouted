@@ -2,12 +2,20 @@ import { describe, expect, it } from 'vitest';
 import { Bot } from '../src/core/bot';
 import { mulberry32 } from '../src/core/rng';
 import { BoothSession, SESSION_DEFAULTS, type SessionEvent } from '../src/core/session';
+import type { DrillKind } from '../src/core/types';
 import { ARENA } from './helpers';
 
 const FRAME = 1000 / 60;
 
-/** Play one full run with a bot; returns the events and the end time. */
-function playRun(s: BoothSession, start: number, seed: number, skill: number, name = 'ACE') {
+/** Play one full run with a bot (no input during `silent` drills); returns the events and the end time. */
+function playRun(
+  s: BoothSession,
+  start: number,
+  seed: number,
+  skill: number,
+  name = 'ACE',
+  silent: readonly DrillKind[] = [],
+) {
   const events: SessionEvent[] = [];
   let now = start;
   events.push(...s.begin(now));
@@ -17,7 +25,7 @@ function playRun(s: BoothSession, start: number, seed: number, skill: number, na
     now += FRAME;
     events.push(...s.tick(now));
     const d = s.activeDrill();
-    if (d) for (const a of bot.step(d, now)) {
+    if (d && !silent.includes(d.kind)) for (const a of bot.step(d, now)) {
       if (a.type === 'move') s.pointerMove(a.p, now);
       else s.pointerDown(a.p, now);
     }
@@ -71,6 +79,32 @@ describe('BoothSession', () => {
     expect(events.some((e) => e.type === 'aborted')).toBe(true);
     expect(events.some((e) => e.type === 'finished')).toBe(false);
     expect(s.report).toBeNull();
+  });
+
+  it('one silent drill is forgiven, two silent drills in a row abort the run', () => {
+    const one = new BoothSession();
+    const a = playRun(one, 0, 21, 0.7, 'ACE', ['flick']).events;
+    expect(one.phase).toBe('results');
+    expect(a.some((e) => e.type === 'aborted')).toBe(false);
+    expect(a.filter((e) => e.type === 'finished')).toHaveLength(1);
+    expect(one.report!.results).toHaveLength(5);
+
+    // the played tracking drill between them resets the counter; without the reset it would reach 2 at decision
+    const apart = new BoothSession();
+    const b = playRun(apart, 0, 21, 0.7, 'ACE', ['flick', 'decision']).events;
+    expect(apart.phase).toBe('results');
+    expect(b.some((e) => e.type === 'aborted')).toBe(false);
+    expect(apart.report!.results).toHaveLength(5);
+
+    const row = new BoothSession();
+    const c = playRun(row, 0, 21, 0.7, 'ACE', ['flick', 'tracking']).events;
+    expect(row.phase).toBe('attract');
+    expect(c.filter((e) => e.type === 'aborted')).toHaveLength(1);
+    expect(c.some((e) => e.type === 'finished')).toBe(false);
+    expect(row.report).toBeNull();
+    // 3 drill ends (reaction, flick, tracking): the quiet-drills rule fired at the end of tracking, not the 20 s idle rule mid-drill
+    expect(c.filter((e) => e.type === 'drillEnd')).toHaveLength(3);
+    expect(c.map((e) => e.type).filter((t) => t === 'drillEnd' || t === 'aborted').at(-1)).toBe('aborted');
   });
 
   it('the results screen returns to attract on its own', () => {
