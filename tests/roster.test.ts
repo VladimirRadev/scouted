@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Entry } from '../src/core/leaderboard';
-import { draftStatus, ROLE_DRILL, roleOf, startingFive } from '../src/core/roster';
+import { draftStatus, ROLE_DRILL, roleOf, staffList, startingFive } from '../src/core/roster';
 
 function entry(id: string, extra: Partial<Entry> = {}): Entry {
   return {
@@ -72,5 +72,14 @@ describe('starting five', () => {
     expect(draftStatus([holder], challenger)).toEqual({ role: 'entry', holder, drafted: false, gap: 6 });
     expect(draftStatus([holder], { ...challenger, attrs: { ...challenger.attrs, reaction: 80 } })?.gap).toBe(1);
     expect(draftStatus([holder], entry('unknown', { archetype: 'undiscovered' }))).toBeNull();
+  });
+
+  it('lists every slot holder for staff removal, even below the top of the day', () => {
+    const today = Array.from({ length: 40 }, (_, i) => entry(`p${i}`, { overall: 90 - i }));
+    today[39] = entry('low', { overall: 10, archetype: 'sniper', attrs: { reaction: 5, flick: 100, tracking: 5, decision: 5, awareness: 5 } });
+    const list = staffList(today, 30);
+    expect(list).toHaveLength(31);
+    expect(list[30]).toEqual({ entry: today[39], rank: 40 });
+    expect(list.slice(0, 30).map((x) => x.rank)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
   });
 });

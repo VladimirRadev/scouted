@@ -3,7 +3,7 @@ import { Bot } from './core/bot';
 import { dayKeyOf, Leaderboard, type Entry } from './core/leaderboard';
 import type { Report } from './core/report';
 import { mulberry32 } from './core/rng';
-import { draftStatus } from './core/roster';
+import { draftStatus, staffList } from './core/roster';
 import { BoothSession, makeDrill, SESSION_DEFAULTS, type SessionEvent } from './core/session';
 import { decodeCard, shareUrl } from './core/share';
 import { DRILL_ORDER, type Arena, type Drill, type FeedbackEvent, type Vec } from './core/types';
@@ -368,11 +368,10 @@ function boot(): void {
   function openStaff(): void {
     staffTouched = now();
     const day = dayKeyOf(new Date());
-    const list = board
-      .today(day, 30)
+    const list = staffList(board.today(day), 30)
       .map(
-        (e, i) =>
-          `<div class="entry"><span>${i + 1}</span><span>${esc(e.callsign)}</span><b>${e.overall}</b><button class="x" data-rm="${esc(e.id)}">REMOVE</button></div>`,
+        ({ entry: e, rank }) =>
+          `<div class="entry"><span>${rank}</span><span>${esc(e.callsign)}</span><b>${e.overall}</b><button class="x" data-rm="${esc(e.id)}">REMOVE</button></div>`,
       )
       .join('');
     const st = board.stats(day);

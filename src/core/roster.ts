@@ -41,3 +41,8 @@ export function draftStatus(entries: readonly Entry[], e: Entry): DraftStatus | 
   const drafted = holder.id === e.id;
   return { role, holder, drafted, gap: drafted ? 0 : holder.attrs[ROLE_DRILL[role]] - e.attrs[ROLE_DRILL[role]] + 1 };
 }
+/** What the staff panel lists: the day's top `limit`, plus every slot holder the monitor shows, with its day rank. */
+export function staffList(today: readonly Entry[], limit: number): { entry: Entry; rank: number }[] {
+  const holders = new Set(Object.values(startingFive(today)));
+  return today.flatMap((entry, i) => (i < limit || holders.has(entry) ? [{ entry, rank: i + 1 }] : []));
+}
