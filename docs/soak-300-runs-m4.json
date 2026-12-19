@@ -1,0 +1,324 @@
+{
+ "runs": 300,
+ "errors": 0,
+ "simulatedMinutes": 310,
+ "heapMB": {
+  "first": 2.2,
+  "afterRun10": 2.5,
+  "last": 3.1,
+  "max": 4.4,
+  "min": 1.8,
+  "afterGC": 3
+ },
+ "renderFrameMs": {
+  "samples": 11361,
+  "p50": 0.3,
+  "p95": 0.8,
+  "p99": 5,
+  "note": "each sample = 24 simulated game frames + 1 real render"
+ },
+ "domNodes": 103,
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+ "wallSeconds": 363,
+ "retainedHeapAfterGC": {
+  "samples": [
+   {
+    "runs": 4,
+    "retainedMB": 1.4
+   },
+   {
+    "runs": 8,
+    "retainedMB": 1.48
+   },
+   {
+    "runs": 13,
+    "retainedMB": 1.54
+   },
+   {
+    "runs": 17,
+    "retainedMB": 1.68
+   },
+   {
+    "runs": 21,
+    "retainedMB": 1.64
+   },
+   {
+    "runs": 26,
+    "retainedMB": 1.67
+   },
+   {
+    "runs": 30,
+    "retainedMB": 1.74
+   },
+   {
+    "runs": 34,
+    "retainedMB": 1.7
+   },
+   {
+    "runs": 39,
+    "retainedMB": 1.72
+   },
+   {
+    "runs": 43,
+    "retainedMB": 1.77
+   },
+   {
+    "runs": 47,
+    "retainedMB": 1.7
+   },
+   {
+    "runs": 52,
+    "retainedMB": 1.74
+   },
+   {
+    "runs": 56,
+    "retainedMB": 1.81
+   },
+   {
+    "runs": 60,
+    "retainedMB": 1.75
+   },
+   {
+    "runs": 65,
+    "retainedMB": 1.76
+   },
+   {
+    "runs": 69,
+    "retainedMB": 1.82
+   },
+   {
+    "runs": 73,
+    "retainedMB": 1.8
+   },
+   {
+    "runs": 78,
+    "retainedMB": 1.8
+   },
+   {
+    "runs": 82,
+    "retainedMB": 1.81
+   },
+   {
+    "runs": 86,
+    "retainedMB": 1.82
+   },
+   {
+    "runs": 91,
+    "retainedMB": 1.83
+   },
+   {
+    "runs": 95,
+    "retainedMB": 1.85
+   },
+   {
+    "runs": 100,
+    "retainedMB": 1.81
+   },
+   {
+    "runs": 104,
+    "retainedMB": 1.91
+   },
+   {
+    "runs": 108,
+    "retainedMB": 1.83
+   },
+   {
+    "runs": 113,
+    "retainedMB": 1.9
+   },
+   {
+    "runs": 117,
+    "retainedMB": 1.89
+   },
+   {
+    "runs": 122,
+    "retainedMB": 1.88
+   },
+   {
+    "runs": 126,
+    "retainedMB": 1.91
+   },
+   {
+    "runs": 130,
+    "retainedMB": 1.96
+   },
+   {
+    "runs": 134,
+    "retainedMB": 2.67
+   },
+   {
+    "runs": 139,
+    "retainedMB": 1.99
+   },
+   {
+    "runs": 143,
+    "retainedMB": 1.99
+   },
+   {
+    "runs": 147,
+    "retainedMB": 1.97
+   },
+   {
+    "runs": 150,
+    "retainedMB": 1.92
+   },
+   {
+    "runs": 154,
+    "retainedMB": 2.02
+   },
+   {
+    "runs": 158,
+    "retainedMB": 1.94
+   },
+   {
+    "runs": 163,
+    "retainedMB": 1.92
+   },
+   {
+    "runs": 165,
+    "retainedMB": 1.95
+   },
+   {
+    "runs": 169,
+    "retainedMB": 1.91
+   },
+   {
+    "runs": 172,
+    "retainedMB": 1.94
+   },
+   {
+    "runs": 175,
+    "retainedMB": 1.96
+   },
+   {
+    "runs": 180,
+    "retainedMB": 1.96
+   },
+   {
+    "runs": 184,
+    "retainedMB": 1.98
+   },
+   {
+    "runs": 189,
+    "retainedMB": 1.94
+   },
+   {
+    "runs": 193,
+    "retainedMB": 2.01
+   },
+   {
+    "runs": 197,
+    "retainedMB": 1.96
+   },
+   {
+    "runs": 200,
+    "retainedMB": 1.94
+   },
+   {
+    "runs": 204,
+    "retainedMB": 2
+   },
+   {
+    "runs": 209,
+    "retainedMB": 2.02
+   },
+   {
+    "runs": 213,
+    "retainedMB": 2.05
+   },
+   {
+    "runs": 217,
+    "retainedMB": 2.03
+   },
+   {
+    "runs": 222,
+    "retainedMB": 2.03
+   },
+   {
+    "runs": 226,
+    "retainedMB": 2.03
+   },
+   {
+    "runs": 230,
+    "retainedMB": 2.03
+   },
+   {
+    "runs": 234,
+    "retainedMB": 2.02
+   },
+   {
+    "runs": 239,
+    "retainedMB": 2.01
+   },
+   {
+    "runs": 242,
+    "retainedMB": 2.02
+   },
+   {
+    "runs": 246,
+    "retainedMB": 2.07
+   },
+   {
+    "runs": 250,
+    "retainedMB": 2.06
+   },
+   {
+    "runs": 255,
+    "retainedMB": 2.03
+   },
+   {
+    "runs": 259,
+    "retainedMB": 2.11
+   },
+   {
+    "runs": 263,
+    "retainedMB": 2.04
+   },
+   {
+    "runs": 267,
+    "retainedMB": 2.08
+   },
+   {
+    "runs": 272,
+    "retainedMB": 2.04
+   },
+   {
+    "runs": 276,
+    "retainedMB": 2.07
+   },
+   {
+    "runs": 280,
+    "retainedMB": 2.04
+   },
+   {
+    "runs": 285,
+    "retainedMB": 2.04
+   },
+   {
+    "runs": 289,
+    "retainedMB": 2.05
+   },
+   {
+    "runs": 293,
+    "retainedMB": 2.08
+   },
+   {
+    "runs": 297,
+    "retainedMB": 2.04
+   },
+   {
+    "runs": 300,
+    "retainedMB": 2.02
+   }
+  ],
+  "first": {
+   "runs": 4,
+   "retainedMB": 1.4
+  },
+  "last": {
+   "runs": 300,
+   "retainedMB": 2.02
+  },
+  "max": 2.67
+ }
+}
