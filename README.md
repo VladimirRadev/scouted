@@ -103,7 +103,7 @@ caches both pages after the first load, so a tablet in kiosk mode keeps working 
 
 ```bash
 npm ci --ignore-scripts      # no install scripts are needed
-npm test                     # 112 unit tests (Vitest)
+npm test                     # 114 unit tests (Vitest)
 npm run booth                # production build served on http://127.0.0.1:4173
 ```
 
@@ -165,7 +165,7 @@ agent, CLI 26.12.2). The full story is in [AI_SHOWCASE.md](AI_SHOWCASE.md). Evid
 |---|---|
 | Shared project settings: `dist/` and the local code graph excluded from indexing, `public/` marked as a resource root (so `./icon.svg` and `./manifest.webmanifest` resolve in the HTML), a project dictionary with the game's words (callsign, shotcaller, ...) | [`.idea/`](.idea) (personal workspace files are git-ignored) |
 | Shared run configurations: **All tests (Vitest)**, **npm build**, **npm booth**, **npm dev**, **npm typecheck** | [`.run/`](.run) |
-| The whole suite in WebStorm's Vitest test runner: **98 of 98 tests passed** in 5.9 s (the suite at that commit; 112 tests today) | [`docs/webstorm-vitest.png`](docs/webstorm-vitest.png), the demo video |
+| The whole suite in WebStorm's Vitest test runner: **98 of 98 tests passed** in 5.9 s (the suite at that commit; 114 tests today) | [`docs/webstorm-vitest.png`](docs/webstorm-vitest.png), the demo video |
 | **Code > Inspect Code** over the whole project: 34 warnings, 10 weak warnings, 2 grammar errors, 76 typos, 3 style suggestions | [`docs/webstorm-inspect-code.png`](docs/webstorm-inspect-code.png), the demo video |
 | **JetBrains Air** session in WebStorm: one test for an untested booth rule (two silent drills in a row abort the run), proven to fail when the rule is broken | commit 3bf74d9, video https://youtu.be/35vjUYYDWrA |
 | **Junie** built the Starting Five feature from a written task: `src/core/roster.ts`, its 8 tests, the monitor panel, the report line and the day-cap rule (111 tests pass after it) | [`.junie/guidelines.md`](.junie/guidelines.md), [`.junie/sessions/`](.junie/sessions) (task text and Junie's full output) |
