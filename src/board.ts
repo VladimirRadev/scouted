@@ -84,7 +84,7 @@ function render(): void {
           return `<div class="roster-row"><span class="role">${esc(roleTitle(role))}</span><span class="player${entry ? '' : ' open'}">${entry ? esc(entry.callsign) : 'OPEN SLOT'}</span><span class="attribute">${ATTR_LABELS[drill]} <b>${entry ? entry.attrs[drill] : '—'}</b></span></div>`;
         }).join('')}</section>
         ${latest ? latestPanel(latest) : `<div class="panel"><h3>LATEST SCOUT</h3><div class="meta">Waiting for the first player...</div></div>`}
-        ${best ? `<div class="panel"><h3>ALL-TIME BEST</h3><div class="row"><span class="rk">1</span><span class="cs">${esc(best.callsign)}</span><span class="ov">${best.overall}</span></div><div class="meta">${esc(best.day)}</div></div>` : ''}
+        ${best ? `<div class="panel alltime"><h3>ALL-TIME BEST</h3><div class="row"><span class="rk">1</span><span class="cs">${esc(best.callsign)}</span><span class="ov">${best.overall}</span></div><div class="meta">${esc(best.day)}</div></div>` : ''}
         <div class="panel" style="display:flex;gap:14px;align-items:center"><div class="qr"><div class="code">${qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div></div><div class="meta">Practice on your phone,<br/>then beat the board here.</div></div>
       </aside>
     </main>

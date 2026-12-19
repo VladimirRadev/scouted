@@ -861,7 +861,7 @@ button {
 
 .roster-row {
   display: grid;
-  grid-template-columns: 1.25fr 1fr auto;
+  grid-template-columns: 42% minmax(0, 1fr) auto; /* fixed first column: each row is its own grid */
   align-items: center;
   gap: 8px;
   padding: 5px 0;
@@ -878,6 +878,7 @@ button {
 }
 
 .roster-row .player {
+  text-align: left;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -901,15 +902,35 @@ button {
 }
 
 .latest .meta {
+  align-self: start;
   color: var(--cyan-soft);
   font-weight: 800;
   letter-spacing: 0.14em;
 }
 
+.latest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-rows: auto auto 1fr;
+  column-gap: 12px;
+  min-height: 0;
+}
+
+.latest h3 {
+  grid-column: 1 / -1;
+}
+
+/* Radar beside the name, filling the panel's height, so the column fits any 16:9 monitor. */
+.latest .radar {
+  grid-column: 2;
+  grid-row: 2 / 4;
+  min-height: 0;
+}
+
 .latest .radar svg {
   display: block;
   width: 100%;
-  max-height: 16vh;
+  height: 100%;
 }
 
 .board-foot {
@@ -993,5 +1014,12 @@ button {
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+/* Short screens (720p): the all-time panel gives its height to the latest scout's radar. */
+@media (max-height: 800px) {
+  .board-side .alltime {
+    display: none;
   }
 }
