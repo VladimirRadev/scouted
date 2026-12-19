@@ -151,6 +151,8 @@ export class Leaderboard {
     const day = (this.data.days[e.day] ??= []);
     day.push(e);
     day.sort(compareEntries);
+    // Rank before the trim: the cap may drop this fan to keep a lower-rated slot holder.
+    const rankToday = day.findIndex((x) => x.id === e.id) + 1;
     if (day.length > this.opts.maxPerDay) {
       const holders = new Set(Object.values(startingFive(day)));
       while (day.length > this.opts.maxPerDay) {
@@ -167,9 +169,8 @@ export class Leaderboard {
 
     this.prune();
     this.save();
-    const rankToday = day.findIndex((x) => x.id === e.id) + 1;
     const at = this.data.allTime.findIndex((x) => x.id === e.id);
-    return { rankToday: rankToday || day.length + 1, rankAllTime: at >= 0 ? at + 1 : null };
+    return { rankToday, rankAllTime: at >= 0 ? at + 1 : null };
   }
 
   private prune(): void {

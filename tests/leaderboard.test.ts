@@ -91,6 +91,13 @@ describe('Leaderboard', () => {
     expect(startingFive(today).sniper?.id).toBe(sniper.id);
   });
 
+  it('ranks a fan by the entries they beat even when the cap trims them for a slot holder', () => {
+    const lb = new Leaderboard(new MemStorage(), { maxPerDay: 10 });
+    for (let i = 0; i < 9; i++) lb.add(entry(80 + i));
+    lb.add(entry(30, '2026-11-30', { attrs: { reaction: 10, flick: 100, tracking: 10, decision: 10, awareness: 10 } }));
+    expect(lb.add(entry(35)).rankToday).toBe(10);
+  });
+
   it('drops days older than keepDays but keeps the all-time hall of fame', () => {
     const lb = new Leaderboard(new MemStorage(), { maxPerDay: 200, allTimeMax: 50, keepDays: 2 });
     lb.add(entry(99, '2026-11-01'));
