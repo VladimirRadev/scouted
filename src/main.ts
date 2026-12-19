@@ -3,6 +3,7 @@ import { Bot } from './core/bot';
 import { dayKeyOf, Leaderboard, type Entry } from './core/leaderboard';
 import type { Report } from './core/report';
 import { mulberry32 } from './core/rng';
+import { draftStatus } from './core/roster';
 import { BoothSession, makeDrill, SESSION_DEFAULTS, type SessionEvent } from './core/session';
 import { decodeCard, shareUrl } from './core/share';
 import { DRILL_ORDER, type Arena, type Drill, type FeedbackEvent, type Vec } from './core/types';
@@ -259,6 +260,7 @@ function boot(): void {
       rank: rankToday,
       plays: board.stats(day).plays,
       newBest,
+      draft: draftStatus(board.today(day), entry),
       qrSvg: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }),
     });
     sfx.fanfare();

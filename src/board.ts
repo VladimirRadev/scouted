@@ -1,6 +1,7 @@
 import qrcode from 'qrcode-generator';
 import { dayKeyOf, Leaderboard, BOARD_STORAGE_KEY, type Entry } from './core/leaderboard';
-import { ARCHETYPES } from './core/report';
+import { ARCHETYPES, ATTR_LABELS } from './core/report';
+import { ROLE_DRILL, startingFive, type RoleId } from './core/roster';
 import { radarSvg } from './ui/radar';
 import { esc } from './ui/screens';
 import { loadSettings, publicBaseUrl, safeStorage } from './ui/settings';
@@ -13,15 +14,41 @@ import './ui/style.css';
 const root = document.getElementById('board') as HTMLElement;
 const board = new Leaderboard(safeStorage());
 const ROWS = 10;
+const roles = Object.keys(ROLE_DRILL) as RoleId[];
 let lastTopId: string | null = null;
 let lastIds = new Set<string>();
+let lastRoster = new Map<RoleId, string>();
 let first = true;
+let activeBanner: { element: HTMLElement; priority: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
+
+function roleTitle(role: RoleId): string {
+  return ARCHETYPES[role].title;
+}
+
+function announce(message: string, priority: boolean): void {
+  if (activeBanner?.priority && !priority) return;
+  if (activeBanner) {
+    clearTimeout(activeBanner.timer);
+    activeBanner.element.remove();
+  }
+  const element = document.createElement('div');
+  element.className = `banner${priority ? '' : ' drafted'}`;
+  element.textContent = message;
+  document.body.appendChild(element);
+  const timer = setTimeout(() => {
+    element.remove();
+    activeBanner = null;
+  }, 3200);
+  activeBanner = { element, priority, timer };
+}
 
 function render(): void {
   board.reload();
   const settings = loadSettings();
   const day = dayKeyOf(new Date());
-  const top = board.today(day, ROWS);
+  const today = board.today(day);
+  const top = today.slice(0, ROWS);
+  const roster = startingFive(today);
   const latest = board.latest(day);
   const best = board.allTime(1)[0];
   const st = board.stats(day);
@@ -51,6 +78,11 @@ function render(): void {
     <main class="board-main">
       <div class="board-list">${rows.join('')}</div>
       <aside class="board-side">
+        <section class="panel starting-five"><h3>TODAY'S STARTING FIVE</h3>${roles.map((role) => {
+          const entry = roster[role];
+          const drill = ROLE_DRILL[role];
+          return `<div class="roster-row"><span class="role">${esc(roleTitle(role))}</span><span class="player${entry ? '' : ' open'}">${entry ? esc(entry.callsign) : 'OPEN SLOT'}</span><span class="attribute">${ATTR_LABELS[drill]} <b>${entry ? entry.attrs[drill] : '—'}</b></span></div>`;
+        }).join('')}</section>
         ${latest ? latestPanel(latest) : `<div class="panel"><h3>LATEST SCOUT</h3><div class="meta">Waiting for the first player...</div></div>`}
         ${best ? `<div class="panel"><h3>ALL-TIME BEST</h3><div class="row"><span class="rk">1</span><span class="cs">${esc(best.callsign)}</span><span class="ov">${best.overall}</span></div><div class="meta">${esc(best.day)}</div></div>` : ''}
         <div class="panel" style="display:flex;gap:14px;align-items:center"><div class="qr"><div class="code">${qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true })}</div></div><div class="meta">Practice on your phone,<br/>then beat the board here.</div></div>
@@ -60,14 +92,14 @@ function render(): void {
 
   const topId = top[0]?.id ?? null;
   if (!first && topId && topId !== lastTopId && !lastIds.has(topId)) {
-    const b = document.createElement('div');
-    b.className = 'banner';
-    b.textContent = `NEW #1: ${top[0]!.callsign}`;
-    document.body.appendChild(b);
-    setTimeout(() => b.remove(), 3200);
+    announce(`NEW #1: ${top[0]!.callsign}`, true);
+  } else if (!first) {
+    const drafted = roles.find((role) => roster[role] && roster[role]?.id !== lastRoster.get(role));
+    if (drafted) announce(`${roster[drafted]!.callsign} DRAFTED AS ${roleTitle(drafted)}`, false);
   }
   lastTopId = topId;
   lastIds = new Set(top.map((e) => e.id));
+  lastRoster = new Map(roles.flatMap((role) => roster[role] ? [[role, roster[role]!.id] as const] : []));
   first = false;
 }
 

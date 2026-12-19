@@ -25,6 +25,13 @@ home. SCOUTED answers each one:
 | The fan should take something home | A QR code on the report opens the same card on the fan's phone. The card is encoded in the link itself, so no server stores anything. |
 | Skills should matter | Each drill measures a skill competitive players train (table below), so the score means something to a gamer. |
 
+### Today's Starting Five
+
+The monitor drafts a starting five, with one fan in each player role. Each slot goes to the fan in that role with the
+highest score in its defining drill, rather than the highest overall rating. Franchise Players compete in the role of
+their strongest attribute; Undiscovered players have no role yet. Each report shows whether the fan made the roster or
+how many points they need to take the slot outright.
+
 ### The five drills
 
 | # | Drill | What the player does | Skill it measures | Score anchor |
@@ -63,7 +70,8 @@ player", staff close) goes through the same `clearRun()`, so nothing from one pl
 
 **Bounded memory and storage.** Particles (240), floating texts (24) and queued feedback events (64 between two
 frames) use fixed caps. The leaderboard keeps at most 200 entries per day, 14 days and an all-time top 50, so a busy weekend cannot fill
-`localStorage`.
+`localStorage`. Daily slot holders are retained within that cap, even when their overall scores are lower. If staff
+remove a holder, the replacement is selected from the entries still retained.
 
 **Soak tests.**
 - `tests/session.test.ts` plays **500 back-to-back runs** with a bot player through the real state machine and checks

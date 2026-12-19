@@ -1,4 +1,5 @@
 import { ARCHETYPES, type Attributes, type ArchetypeId } from './report';
+import { startingFive } from './roster';
 
 /** The subset of the Web Storage API we need (localStorage fits). */
 export interface KVStorage {
@@ -150,7 +151,14 @@ export class Leaderboard {
     const day = (this.data.days[e.day] ??= []);
     day.push(e);
     day.sort(compareEntries);
-    if (day.length > this.opts.maxPerDay) day.length = this.opts.maxPerDay;
+    if (day.length > this.opts.maxPerDay) {
+      const holders = new Set(Object.values(startingFive(day)));
+      while (day.length > this.opts.maxPerDay) {
+        let i = day.length - 1;
+        while (i >= 0 && holders.has(day[i]!)) i--;
+        day.splice(i < 0 ? day.length - 1 : i, 1);
+      }
+    }
     this.data.plays[e.day] = (this.data.plays[e.day] ?? 0) + 1;
 
     this.data.allTime.push(e);

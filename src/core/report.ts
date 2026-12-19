@@ -1,4 +1,4 @@
-import type { DrillKind, DrillResult } from './types';
+import { DRILL_ORDER, type DrillKind, type DrillResult } from './types';
 import { isBlocked } from './blocklist';
 
 export type Attributes = Record<DrillKind, number>;
@@ -53,22 +53,20 @@ export const ARCHETYPES: Record<ArchetypeId, Archetype> = {
   undiscovered: { id: 'undiscovered', title: 'UNDISCOVERED', tagline: 'Raw tools. Come back and climb the board.' },
 };
 
-const BY_BEST: Record<DrillKind, ArchetypeId> = {
+export const BY_BEST = {
   reaction: 'entry',
   flick: 'sniper',
   tracking: 'anchor',
   decision: 'clutch',
   awareness: 'shotcaller',
-};
-
-const ORDER: DrillKind[] = ['reaction', 'flick', 'tracking', 'decision', 'awareness'];
+} as const satisfies Record<DrillKind, ArchetypeId>;
 
 function bestKind(a: Attributes): DrillKind {
-  return ORDER.reduce((best, k) => (a[k] > a[best] ? k : best), ORDER[0]!);
+  return DRILL_ORDER.reduce((best, k) => (a[k] > a[best] ? k : best), DRILL_ORDER[0]!);
 }
 
 function worstKind(a: Attributes): DrillKind {
-  return ORDER.reduce((worst, k) => (a[k] < a[worst] ? k : worst), ORDER[0]!);
+  return DRILL_ORDER.reduce((worst, k) => (a[k] < a[worst] ? k : worst), DRILL_ORDER[0]!);
 }
 
 export function archetypeFor(a: Attributes): Archetype {
