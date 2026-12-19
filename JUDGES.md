@@ -21,7 +21,7 @@ Every claim below points to a file, a test or a measurement in this repository.
 | WebStorm is the project's IDE: shared settings, run configurations, its Vitest runner, a full Code > Inspect Code pass with every real finding fixed | [`.idea/`](.idea), [`.run/`](.run), [`docs/webstorm-vitest.png`](docs/webstorm-vitest.png), [`docs/webstorm-inspect-code.png`](docs/webstorm-inspect-code.png), commit "Fix WebStorm Inspect Code findings" |
 | JetBrains Air wrote a test for an untested booth rule and proved it catches the bug | commit 3bf74d9, video https://youtu.be/35vjUYYDWrA, [AI_SHOWCASE.md](AI_SHOWCASE.md) |
 | Junie built the Starting Five feature from a written task, following committed project guidelines | [`.junie/guidelines.md`](.junie/guidelines.md), [`.junie/sessions/`](.junie/sessions), commit "Draft today's starting five at the booth" |
-| A non-trivial, tested build: all game rules are pure TypeScript with 111 unit tests, including a 500-run state-machine soak | `npm test`; [`tests/`](tests) |
+| A non-trivial, tested build: all game rules are pure TypeScript with 112 unit tests, including a 500-run state-machine soak | `npm test`; [`tests/`](tests) |
 | The game rules take time as an input, so tests replay drills frame by frame and the browser soak runs the real game 24x faster than real time | [`src/core/drills/`](src/core/drills), `?soak=300` |
 
 Category 3 recommends Rider for game development. SCOUTED is a TypeScript web game, and WebStorm is the JetBrains IDE

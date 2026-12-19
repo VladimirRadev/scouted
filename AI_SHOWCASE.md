@@ -108,6 +108,9 @@ committed it unchanged ("Draft today's starting five at the
 booth"). Screenshots at three monitor sizes then showed that Junie's layout fitted 1920x1080 (the size it was asked
 for) but cut the latest scout's radar at 1600x900 and squeezed it at 1280x720. That was fixed in a separate commit
 ("Fit the starting five on 720p-1080p monitors"): the radar now sits beside the name and fills the panel.
+A second review then found two edge cases Junie's tests did not cover, both fixed with a regression check: when staff
+removed a slot holder, the monitor announced the promoted player as "DRAFTED" although nobody had played, and a fan
+tied with a holder at the maximum drill score of 100 was told to score 101. The report now says "SLOT MAXED OUT" there.
 
 ## What the AI agent did well
 
@@ -135,7 +138,7 @@ for) but cut the latest scout's radar at 1600x900 and squeezed it at 1280x720. T
 
 ## Numbers
 
-- More than 30 small commits, 111 unit tests, a 500-run state-machine soak test and a 300-run browser soak on two machines.
+- More than 30 small commits, 112 unit tests, a 500-run state-machine soak test and a 300-run browser soak on two machines.
 - One WebStorm inspection pass: 7 files changed, every real finding fixed in one commit.
 - One JetBrains Air session: one new test for an untested booth rule, proven to catch the bug it guards against.
 - One Junie session: one complete feature (a new module, 12 new tests, two screens, one storage rule) in 4 min 35 s.
