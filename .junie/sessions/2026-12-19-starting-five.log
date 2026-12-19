@@ -1,0 +1,196 @@
+Sat 19 Dec 2026 16:30:30 EET
+Junie 26.12.2 (4327.8) (pid=97049): log file: ~/.junie/logs/log-2026-12-19_163030-pid-97049.log
+Authenticated successfully
+● Opened file
+.junie/guidelines.md
+The project guidelines were opened to review the implementation and verification requirements.
+● Found "tests/**" 
+tests/bot.test.ts
+tests/drills.awareness.test.ts
+tests/drills.decision.test.ts
+tests/drills.flick.test.ts
+tests/drills.reaction.test.ts
+...
+9 files more
+● Found "src/core/**" 
+src/core/blocklist.ts
+src/core/bot.ts
+src/core/drills/awareness.ts
+src/core/drills/base.ts
+src/core/drills/decision.ts
+...
+10 files more
+● Opened file
+README.md
+The README was opened; no changes were made.
+● Opened file
+src/core/report.ts
+The report file was opened.
+● Opened file
+src/main.ts [1 - 111]
+The main application file was opened, but its contents were not summarized.
+● Opened file
+src/ui/screens.ts [1 - 111]
+The UI screens file was opened, but its contents are not summarized.
+● Found "function finish|board\.add|showResults" in src/main.ts
+src/main.ts [224—228]
+src/main.ts [237—241]
+src/main.ts [251—255]
+● Opened file
+src/core/types.ts
+The core type definitions file was opened for review; no changes were made.
+● Opened file
+tests/report.test.ts
+The report test file was opened for review; no changes or test results were reported.
+● Opened file
+src/core/leaderboard.ts [1 - 111]
+The leaderboard file was opened for inspection; no changes were made.
+● Opened file
+tests/leaderboard.test.ts
+The leaderboard test file was opened; no changes or test results were reported.
+● Opened file
+tsconfig.json
+The TypeScript configuration was opened; no changes were made.
+● Opened file
+src/main.ts [208 - 328]
+The requested section of the source file was opened, but its contents are not summarized.
+● Opened file
+tests/radar.test.ts
+The radar chart test file was opened; no changes or test results were reported.
+● Opened file
+src/core/leaderboard.ts [110 - 230]
+The leaderboard file was opened for inspection.
+● Edited files
+Created tests/roster.test.ts
+Created tests/screens.test.ts
+Added tests covering roster role assignment, starting-five selection, draft status and gaps, plus results-card draft display and escaping.
+● Edited files
+Updated tests/screens.test.ts
+Updated the test to verify that the rank line appears before the drafted status.
+● Edited files
+Created src/core/roster.ts
+Updated src/core/report.ts
+Updated src/main.ts
+Updated src/ui/screens.ts
+Updated README.md
+Added starting-five roster selection and draft-status reporting, including role assignment, tie-breaking, and the points needed to take a slot. Reports now show whether a fan is drafted or who holds their role, and the README documents the feature.
+! Running: npx vitest run tests/roster.test.ts tests/screens.test.ts
+● npx vitest run tests/roster.test.ts tests/screens.test.ts
+| RUN  v4.1.12 <repo>
+| ...
+| Start at  16:31:54
+| Duration  599ms (transform 233ms, setup 0ms, import 312ms, tests 12ms, environment 0ms)
+Both test files passed, with all 10 tests successful.
+! Running: git status --short
+! Running: command -v chromium || command -v chromium-browser || command -v google-chrome || command -v '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' || true
+● git status --short
+| M README.md
+| ...
+| ?? tests/roster.test.ts
+| ?? tests/screens.test.ts
+Git status shows several modified files and three untracked files.
+● command -v chromium || command -v chromium-browser || command -v google-chrome || command -v '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome' || true
+| /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+Google Chrome was found on the system.
+● monitor-draft
+Implemented the monitor panel and drafted banners in `src/board.ts` and `src/ui/style.css`. The parent’s roster API matches the integration.
+Validation: 109 tests and TypeScript pass; Chrome verified the populated layout and banner priority at 1920×1080.
+! Running: git diff -- src/board.ts src/ui/style.css
+● Opened file
+src/board.ts
+The board source file was opened.
+● git diff -- src/board.ts src/ui/style.css
+| diff --git a/src/board.ts b/src/board.ts
+| ...
+| 0% {
+| transform: translate(-50%, -50%) scale(0.4);
+The diff shows changes to the board logic and styling, including a new drafted banner style.
+● Found "rank-line|new-best|\.card \.right|\.card \.radar|\.card \{|\.qr" in src/ui/style.css
+src/ui/style.css [408—412]
+src/ui/style.css [560—564]
+src/ui/style.css [567—571]
+src/ui/style.css [572—576]
+src/ui/style.css [579—583]
+...
+5 files more
+● Edited files
+Updated src/board.ts
+Updated the draft announcement to say the player was “DRAFTED AS” their role.
+● Edited files
+Updated tests/roster.test.ts
+Updated README.md
+Added roster tests verifying role-specific attribute selection and overall-rating tie-breaking, and reformatted the related README text.
+! Running: npm test
+! Running: npx tsc --noEmit
+● npx tsc --noEmit
+TypeScript type checking completed successfully with no errors.
+● npm test
+| > scouted@1.0.0 test
+| ...
+| Start at  16:33:55
+| Duration  738ms (transform 751ms, setup 0ms, import 1.18s, tests 716ms, environment 1ms)
+All tests passed: 15 test files and 110 tests.
+● Edited files
+Updated tests/leaderboard.test.ts
+Added a regression test to verify that role winners remain in the daily leaderboard even when their overall score falls outside the cap.
+! Running: npx vitest run tests/leaderboard.test.ts
+● npx vitest run tests/leaderboard.test.ts
+| RUN  v4.1.12 <repo>
+| ...
+| Start at  16:34:29
+| Duration  139ms (transform 39ms, setup 0ms, import 49ms, tests 9ms, environment 0ms)
+● Edited files
+Updated src/core/leaderboard.ts
+Updated README.md
+Daily slot holders are now preserved when trimming leaderboard entries to the per-day cap, and the README documents this behavior.
+! Running: npx tsc --noEmit
+! Running: npm test
+● npx tsc --noEmit
+TypeScript type checking completed successfully with no errors.
+● npm test
+| > scouted@1.0.0 test
+| ...
+| Start at  16:34:40
+| Duration  590ms (transform 635ms, setup 0ms, import 972ms, tests 583ms, environment 1ms)
+All 111 tests across 15 test files passed.
+● Edited files
+Updated README.md
+The README now states that if staff remove a daily slot holder, the replacement is selected from the entries still retained.
+! Running: git diff --stat
+! Running: git diff --check && git status --short
+● git diff --check && git status --short
+| M README.md
+| ...
+| ?? tests/roster.test.ts
+| ?? tests/screens.test.ts
+The diff check completed successfully. Several tracked files are modified, and new roster and test files are untracked.
+● git diff --stat
+| README.md                 | 10 ++++++++-
+| ...
+| tests/leaderboard.test.ts | 15 ++++++++++++++
+| 8 files changed, 137 insertions(+), 19 deletions(-)
+The changes span eight files, with 137 insertions and 19 deletions. The previous step reported that all 111 tests pass and TypeScript has no errors.
+● TASK RESULT
+Added Today’s Starting Five draft to SCOUTED.
+### Changes
+- Added role selection, draft status, results-card messaging, and monitor announcements.
+- Preserved slot holders within the daily storage cap and documented the feature.
+### Verification
+- `npm test`: 111 passed; `npx tsc --noEmit`: passed.
+- Verified the populated monitor layout at 1920×1080.
+### Notes
+- If staff remove a holder, its replacement is selected from retained entries.
+# FILES
+Created tests/roster.test.ts
+Created tests/screens.test.ts
+Updated src/board.ts
+Updated src/ui/style.css
+Created src/core/roster.ts
+Updated src/core/report.ts
+Updated src/main.ts
+Updated src/ui/screens.ts
+Updated README.md
+Updated tests/leaderboard.test.ts
+Updated src/core/leaderboard.ts
+EXIT 0
+Sat 19 Dec 2026 16:35:05 EET

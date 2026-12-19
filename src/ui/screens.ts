@@ -41,7 +41,7 @@ export function cardHtml(c: CardData, opts: { actions?: boolean; countdown?: boo
   const draft = c.draft
     ? c.draft.drafted
       ? `<div class="rank-line"><span class="new-best">DRAFTED · TODAY'S STARTING ${ARCHETYPES[c.draft.role].title}</span></div>`
-      : `<div class="rank-line">${ARCHETYPES[c.draft.role].title} SLOT: ${esc(c.draft.holder.callsign)} · ${ATTR_LABELS[ROLE_DRILL[c.draft.role]]} ${c.draft.holder.attrs[ROLE_DRILL[c.draft.role]]} · +${c.draft.gap} TO TAKE IT</div>`
+      : `<div class="rank-line">${ARCHETYPES[c.draft.role].title} SLOT: ${esc(c.draft.holder.callsign)} · ${ATTR_LABELS[ROLE_DRILL[c.draft.role]]} ${c.draft.holder.attrs[ROLE_DRILL[c.draft.role]]} · ${c.draft.holder.attrs[ROLE_DRILL[c.draft.role]] >= 100 ? 'SLOT MAXED OUT' : `+${c.draft.gap} TO TAKE IT`}</div>`
     : '';
   const qr = c.qrSvg
     ? `<div class="qr"><div class="code">${c.qrSvg}</div><div>SCAN TO TAKE<br/>YOUR CARD HOME</div></div>`

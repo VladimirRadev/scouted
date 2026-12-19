@@ -18,6 +18,7 @@ const roles = Object.keys(ROLE_DRILL) as RoleId[];
 let lastTopId: string | null = null;
 let lastIds = new Set<string>();
 let lastRoster = new Map<RoleId, string>();
+let lastToday = new Set<string>();
 let first = true;
 let activeBanner: { element: HTMLElement; priority: boolean; timer: ReturnType<typeof setTimeout> } | null = null;
 
@@ -94,11 +95,13 @@ function render(): void {
   if (!first && topId && topId !== lastTopId && !lastIds.has(topId)) {
     announce(`NEW #1: ${top[0]!.callsign}`, true);
   } else if (!first) {
-    const drafted = roles.find((role) => roster[role] && roster[role]?.id !== lastRoster.get(role));
+    const drafted = roles.find((role) => roster[role] && roster[role]!.id !== lastRoster.get(role) && !lastToday.has(roster[role]!.id));
     if (drafted) announce(`${roster[drafted]!.callsign} DRAFTED AS ${roleTitle(drafted)}`, false);
   }
   lastTopId = topId;
   lastIds = new Set(top.map((e) => e.id));
+  // Only a fan who just played is drafted; a staff removal promotes someone already on the board.
+  lastToday = new Set(today.map((e) => e.id));
   lastRoster = new Map(roles.flatMap((role) => roster[role] ? [[role, roster[role]!.id] as const] : []));
   first = false;
 }

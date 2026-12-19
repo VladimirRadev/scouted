@@ -21,6 +21,13 @@ describe('results card draft', () => {
     expect(html).not.toContain('<ACE>');
   });
 
+  it('never asks for a drill score above 100', () => {
+    const maxed: Entry = { ...holder, attrs: { ...attrs, reaction: 100 } };
+    const html = cardHtml({ ...card, draft: draftStatus([maxed], { ...challenger, attrs: { ...attrs, reaction: 100 } }) });
+    expect(html).toContain('REACTION 100 · SLOT MAXED OUT');
+    expect(html).not.toContain('TO TAKE IT');
+  });
+
   it('omits draft information when no role is present', () => {
     expect(cardHtml({ ...card, draft: null })).not.toContain('TO TAKE IT');
     expect(cardHtml(card)).not.toContain('DRAFTED');
