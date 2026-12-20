@@ -57,7 +57,7 @@ A combine is a known format. SCOUTED adds two twists that come from how pro team
 
 ### Presentation
 
-- Demo video under 3 minutes: https://youtu.be/JZEvHXnw86g
+- Demo video under 3 minutes (2:45): https://youtu.be/JjeNpiqOc7c
 - README with a gameplay GIF and screenshots; this guide; [AI_SHOWCASE.md](AI_SHOWCASE.md) for the bonus prize.
 
 ## What is not proven

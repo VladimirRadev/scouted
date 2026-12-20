@@ -9,7 +9,7 @@ rating, a player type, a radar chart of five attributes and two scout notes with
 the live leaderboard of the day. Everything runs in a browser, on one machine, with no network.
 
 - Play it: `https://vladimirradev.github.io/scouted/` (static build; see [Run it](#run-it) for the booth setup)
-- Demo video (2:34): https://youtu.be/JZEvHXnw86g
+- Demo video (2:45): https://youtu.be/JjeNpiqOc7c
 - Category: **3, Event Mini Game**
 - For judges: [JUDGES.md](JUDGES.md) maps each judging criterion to the code, tests and measurements that prove it.
 
