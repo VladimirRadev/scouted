@@ -7,6 +7,7 @@ export default defineConfig({
   server: { watch: { usePolling: true, interval: 300 } },
   build: {
     target: 'es2022',
+    assetsInlineLimit: 40_000, // the four small fonts go into the CSS, so the offline cache needs no extra files
     rollupOptions: {
       input: { main: 'index.html', board: 'board.html' },
     },

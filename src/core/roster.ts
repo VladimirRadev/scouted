@@ -6,7 +6,7 @@ export type RoleId = (typeof BY_BEST)[DrillKind];
 
 export const ROLE_DRILL = Object.fromEntries(DRILL_ORDER.map((kind) => [BY_BEST[kind], kind])) as Record<RoleId, DrillKind>;
 
-export function roleOf(e: Entry): RoleId | null {
+export function roleOf(e: Pick<Entry, 'archetype' | 'attrs'>): RoleId | null {
   if (e.archetype === 'undiscovered') return null;
   if (e.archetype !== 'franchise') return e.archetype;
   const best = DRILL_ORDER.reduce((a, b) => (e.attrs[b] > e.attrs[a] ? b : a), DRILL_ORDER[0]!);

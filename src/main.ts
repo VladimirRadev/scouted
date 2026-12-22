@@ -1,16 +1,21 @@
 import qrcode from 'qrcode-generator';
+import { isBlocked } from './core/blocklist';
 import { Bot } from './core/bot';
 import { dayKeyOf, Leaderboard, type Entry } from './core/leaderboard';
 import type { Report } from './core/report';
 import { mulberry32 } from './core/rng';
-import { draftStatus, staffList } from './core/roster';
-import { BoothSession, makeDrill, SESSION_DEFAULTS, type SessionEvent } from './core/session';
-import { decodeCard, shareUrl } from './core/share';
-import { DRILL_ORDER, type Arena, type Drill, type FeedbackEvent, type Vec } from './core/types';
+import { arenaFor, BOT_SIGNATURE, RECORDED, recordedBot, REPLAY_SPEED, REPLAY_STEP_MS } from './core/recorded';
+import { draftStatus, roleOf, staffList, startingFive, type DraftStatus, type RoleId } from './core/roster';
+import { BoothSession, SESSION_DEFAULTS, type SessionEvent } from './core/session';
+import { decodeCard, shareUrl, type Card } from './core/share';
+import { encodeSignature, type Strokes } from './core/signature';
+import { type Arena, type FeedbackEvent, type Vec } from './core/types';
+import { Announcer, posterElement, posterOf } from './ui/announce';
 import { Sfx } from './ui/audio';
+import { dayText, drawPoster, fontsReady, makeCanvas, PRINT, type PosterData } from './ui/poster';
 import { Renderer } from './ui/render';
-import { cardHtml, esc, Ui } from './ui/screens';
-import { loadSettings, publicBaseUrl, safeStorage, saveSettings } from './ui/settings';
+import { cardHtml, esc, Ui, type CardData } from './ui/screens';
+import { loadSettings, publicBaseUrl, reducedMotion, safeStorage, saveSettings } from './ui/settings';
 import './ui/style.css';
 
 const params = new URLSearchParams(location.search);
@@ -19,20 +24,54 @@ const uiRoot = document.getElementById('ui') as HTMLElement;
 
 // ---------- take-home card page: index.html#card=... ----------
 const cardCode = location.hash.startsWith('#card=') ? location.hash.slice(6) : null;
-if (cardCode !== null) {
-  renderSharePage(cardCode);
-} else {
-  boot();
-}
+void fontsReady.then(() => (cardCode !== null ? renderSharePage(cardCode) : boot()));
 
 function renderSharePage(code: string): void {
   document.body.classList.add('share-page');
+  document.body.classList.toggle('calm', reducedMotion(loadSettings()));
   stage.remove();
   const card = decodeCard(code);
   uiRoot.style.position = 'static';
-  uiRoot.innerHTML = card
-    ? `<section class="screen">${cardHtml({ ...card, day: card.day })}<div class="share-foot">Rank #${card.rank} on ${esc(card.day)} · SCOUTED, the 60-second esports combine</div></section>`
-    : `<section class="screen"><div class="panel">This card link is broken. Play again at the booth!</div></section>`;
+  if (!card) {
+    uiRoot.innerHTML = `<section class="screen"><div class="paper">This card link is broken. Play again at the booth!</div></section>`;
+    return;
+  }
+  const poster = posterOfCard(card);
+  const today = card.day === dayKeyOf(new Date());
+  uiRoot.innerHTML = `<section class="screen">
+    <div class="poster-slot"></div>
+    <div class="actions"><button class="btn primary" data-act="share">Share</button><button class="btn" data-act="save">Save picture</button></div>
+    <h1>${card.signed ? (today ? "YOU ARE IN TODAY'S FIVE" : `SIGNED ON ${dayText(card.day)}`) : 'YOU TRIED OUT'}</h1>
+    <p>${card.signed ? (today ? 'Save the poster now. If somebody beats you, your place is gone.' : 'One of the five of that day.') : 'Come back to the booth and take a place in the five.'}</p>
+    ${cardHtml(card, { radar: true })}
+  </section>`;
+  const slot = uiRoot.querySelector<HTMLElement>('.poster-slot')!;
+  slot.appendChild(posterElement(slot.clientWidth, slot.clientHeight, poster, true));
+
+  const picture = async (): Promise<File> => {
+    const [c, g] = makeCanvas(1080, 1920); // the format of a phone story
+    drawPoster(g, c.width, c.height, poster, true);
+    const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
+    return new File([blob!], `signed-${card.callsign}.png`, { type: 'image/png' });
+  };
+  const save = async () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(await picture());
+    a.download = `signed-${card.callsign}.png`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  uiRoot.querySelector('[data-act="save"]')!.addEventListener('click', () => void save());
+  uiRoot.querySelector('[data-act="share"]')!.addEventListener('click', async () => {
+    const files = [await picture()];
+    // Not every browser shares files; the picture is what the fan wants, so it is saved instead.
+    if (!navigator.canShare?.({ files })) return void save();
+    await navigator.share({ files, text: `${card.callsign}, ${card.signed ? 'signed' : 'tried out'} today.` }).catch(() => {});
+  });
+}
+
+function posterOfCard(c: Card): PosterData {
+  return { callsign: c.callsign, role: roleOf(c), rating: c.overall, day: c.day, sig: c.sig, stamp: c.signed ? 'SIGNED' : 'TRIED OUT' };
 }
 
 function boot(): void {
@@ -47,13 +86,34 @@ function boot(): void {
   const sfx = new Sfx();
   sfx.enabled = settings.sound && !soakRuns;
 
-  let arena: Arena = pickArena();
+  let arena: Arena = arenaFor(portrait());
   let pointer: Vec | null = null;
   let pointerIsMouse = true;
 
-  // Virtual clock: real time normally; the soak test runs many 1/60 s steps per animation frame.
-  let virtualNow = performance.now();
-  const now = () => (soakRuns ? virtualNow : performance.now());
+  // The booth clock: real time normally. The soak test and the recorded run step it themselves, faster than real time;
+  // afterwards it runs on from where they stopped, so it never jumps back.
+  let ahead = 0;
+  let virtualNow: number | null = soakRuns ? performance.now() : null;
+  const now = () => virtualNow ?? performance.now() + ahead;
+
+  const calm = () => reducedMotion(settings);
+  const applyMotion = () => {
+    document.body.classList.toggle('calm', calm());
+    renderer.calm = calm();
+  };
+  matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change', applyMotion);
+  applyMotion();
+
+  const show = new Announcer(document.body, () => ({
+    calm: calm(),
+    onStamp: (word) => {
+      sfx.stamp();
+      if (word === 'SIGNED') sfx.crowd();
+    },
+    onEnd: afterShow,
+  }));
+
+  const blockedToday = () => (settings.blocked.day === dayKeyOf(new Date()) ? settings.blocked.names : []);
 
   const ui = new Ui(uiRoot, {
     start: () => {
@@ -61,53 +121,102 @@ function boot(): void {
       if (params.has('kiosk') && !document.fullscreenElement) void document.documentElement.requestFullscreen?.().catch(() => {});
       handle(session.begin(now()));
     },
+    watch: () => {
+      sfx.unlock();
+      startReplay();
+    },
     submit: (name) => {
       sfx.unlock();
-      arena = pickArena();
+      if (!replay && isBlocked(name, blockedToday())) return false;
+      arena = arenaFor(portrait());
       renderer.setArena(arena);
-      handle(session.submitCallsign(name, now(), newSeed(), arena));
+      handle(session.submitCallsign(name, now(), replay ? RECORDED.seed : newSeed(), arena));
+      return true;
     },
+    signed: (strokes) => sign(strokes),
+    scratch: () => sfx.pen(),
     playAgain: () => {
-      arena = pickArena();
+      arena = arenaFor(portrait());
       renderer.setArena(arena);
       handle(session.playAgain(now(), newSeed(), arena));
     },
     nextPlayer: () => handle(session.nextPlayer(now())),
     openStaff: () => {
+      if (replay) stopReplay();
       // Never interrupt a fan mid-run.
       if (session.phase === 'attract' || session.phase === 'results' || ui.current === 'staff') openStaff();
     },
     key: () => sfx.key(),
   });
 
-  // ---------- attract-screen demo: a bot plays the drills behind the title ----------
-  let demo: { drill: Drill; bot: Bot; i: number } | null = null;
-  function demoStep(t: number): void {
-    if (!demo || demo.drill.done()) {
-      // Skip the text-heavy reaction drill behind the title; cycle the four visual drills.
-      const i = demo ? (demo.i % (DRILL_ORDER.length - 1)) + 1 : 1;
-      const seed = newSeed();
-      const drill = makeDrill(DRILL_ORDER[i]!, mulberry32(seed), arena);
-      drill.start(t);
-      demo = { drill, bot: new Bot(mulberry32(seed + 1), 0.85), i };
-      renderer.clearEffects();
-    }
-    demo.drill.update(t);
-    for (const a of demo.bot.step(demo.drill, t)) {
-      if (a.type === 'move') demo.drill.pointerMove(a.p, t);
-      else demo.drill.pointerDown(a.p, t);
-    }
-    effects(demo.drill.drainEvents(), t, true);
+  // ---------- "Watch one signing": the recorded run, faster than real time, never saved to the board ----------
+  let replay: { last: number; debt: number; auto: ReturnType<typeof createAutoPilot> } | null = null;
+
+  function startReplay(): void {
+    if (replay || soakRuns || session.phase !== 'attract') return;
+    virtualNow = Math.ceil(now());
+    replay = { last: performance.now(), debt: 0, auto: createAutoPilot(recordedBot, RECORDED.callsign, 0) };
+    ribbon(`RECORDED RUN: a test bot plays, drills at ${REPLAY_SPEED}x speed. Tap to stop.`);
   }
 
-  // ---------- autoplay (video capture) and soak (booth endurance test) ----------
-  const auto = autoplay !== null || soakRuns > 0 ? createAutoPilot() : null;
+  function stopReplay(): void {
+    if (!replay) return;
+    replay = null;
+    ahead = virtualNow! - performance.now();
+    virtualNow = null;
+    offer = null;
+    shown = null;
+    ribbon(null);
+    show.stop();
+    handle(session.nextPlayer(now()));
+  }
 
-  function createAutoPilot() {
+  function replaySteps(): number {
+    const t = performance.now();
+    const fast = session.phase === 'drill' || session.phase === 'intro';
+    replay!.debt += Math.min(100, t - replay!.last) * (fast ? REPLAY_SPEED : 1);
+    replay!.last = t;
+    const n = Math.floor(replay!.debt / REPLAY_STEP_MS);
+    replay!.debt -= n * REPLAY_STEP_MS;
+    return n;
+  }
+
+  let ribbonEl: HTMLElement | null = null;
+  function ribbon(text: string | null): void {
+    ribbonEl?.remove();
+    ribbonEl = null;
+    if (!text) return;
+    ribbonEl = document.createElement('div');
+    ribbonEl.className = 'ribbon';
+    ribbonEl.setAttribute('role', 'status');
+    ribbonEl.textContent = text;
+    document.body.appendChild(ribbonEl);
+  }
+  if (autoplay !== null) ribbon('A test bot plays this run.');
+
+  // The whole tap (or key) stops the recorded run and does nothing else: the click must not land on the first screen.
+  const swallow = (e: Event) => {
+    if (!replay || !e.isTrusted) return;
+    e.stopPropagation();
+    if (e.type !== 'pointerdown') stopReplay();
+  };
+  for (const type of ['pointerdown', 'click', 'keydown']) document.addEventListener(type, swallow, true);
+
+  // ---------- autoplay (video capture) and soak (booth endurance test) ----------
+  const pilot =
+    autoplay !== null || soakRuns > 0
+      ? createAutoPilot(
+          () => new Bot(mulberry32(newSeed()), soakRuns ? Math.random() : autoplay!),
+          (params.get('name') ?? 'NOVA').toUpperCase().slice(0, 8),
+          soakRuns ? 0 : Number(params.get('wait') ?? 900),
+        )
+      : null;
+
+  function createAutoPilot(makeBot: () => Bot, callsign: string, wait: number) {
     let bot: Bot | null = null;
     let typed = '';
     let nextAt = 0;
-    const callsign = (params.get('name') ?? 'NOVA').toUpperCase().slice(0, 8);
+    let signing = false;
     let runs = 0;
     return {
       get runs() {
@@ -116,7 +225,7 @@ function boot(): void {
       step(t: number) {
         switch (session.phase) {
           case 'attract':
-            if (nextAt === 0 && !soakRuns) nextAt = t + Number(params.get('wait') ?? 900);
+            if (nextAt === 0 && wait) nextAt = t + wait;
             if (t >= nextAt) {
               nextAt = t + (soakRuns ? 50 : 900);
               ui.clear();
@@ -132,7 +241,7 @@ function boot(): void {
                 nextAt = t + (soakRuns ? 10 : 180);
               } else {
                 document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
-                bot = new Bot(mulberry32(newSeed()), soakRuns ? Math.random() : autoplay!);
+                bot = makeBot();
                 nextAt = t + 400;
               }
             }
@@ -151,6 +260,14 @@ function boot(): void {
             break;
           }
           case 'results':
+            if (ui.current === 'offer') {
+              if (soakRuns) sign([]);
+              else if (!signing && t >= nextAt) {
+                signing = true;
+                ui.playSignature(BOT_SIGNATURE, 1300);
+              }
+              break;
+            }
             // Count each finished run once; the last one stays on its report screen.
             if (soakRuns && t >= nextAt && runs < soakRuns) {
               runs++;
@@ -162,7 +279,8 @@ function boot(): void {
         }
       },
       onResults(t: number) {
-        nextAt = t + (soakRuns ? 200 : 1e12);
+        signing = false;
+        nextAt = t + (soakRuns ? 200 : 900);
       },
     };
   }
@@ -185,7 +303,7 @@ function boot(): void {
     document.body.appendChild(soakEl);
   }
   function soakSample(): void {
-    soak.runs = auto!.runs;
+    soak.runs = pilot!.runs;
     const mem = (performance as unknown as { memory?: { usedJSHeapSize: number } }).memory;
     if (mem) soak.heapMB.push(Math.round((mem.usedJSHeapSize / 1048576) * 10) / 10);
     if (soak.runs >= soakRuns) soak.done = true;
@@ -199,12 +317,12 @@ function boot(): void {
         // Exposed for tests and the video recorder (markers per drill).
         document.body.dataset.phase = ev.phase;
         document.body.dataset.drill = String(session.drillIndex);
+        if (ev.phase !== 'results') leaveResults();
         if (ev.phase === 'attract') {
-          demo = null;
           renderer.clearEffects();
           showAttract();
         } else if (ev.phase === 'callsign') {
-          ui.showCallsign();
+          ui.showCallsign(board.stats(dayKeyOf(new Date())).plays + 1);
         } else if (ev.phase === 'intro') {
           renderer.clearEffects();
           ui.showIntro(session.currentKind()!, session.drillIndex);
@@ -219,15 +337,32 @@ function boot(): void {
     }
   }
 
+  const emptyPoster = (day: string): PosterData => ({ callsign: 'YOU?', role: null, rating: null, day, sig: '', stamp: null });
+
   function showAttract(): void {
     const day = dayKeyOf(new Date());
-    ui.showAttract(board.today(day, 5), board.stats(day).plays, settings.eventName);
+    const holders = Object.values(startingFive(board.today(day))).filter((e) => e !== null);
+    const last = holders.reduce<Entry | null>((a, b) => (!a || b.at > a.at ? b : a), null);
+    ui.showAttract({
+      poster: last ? posterOf(last, 'SIGNED') : emptyPoster(day),
+      open: 5 - holders.length,
+      plays: board.stats(day).plays,
+      eventName: settings.eventName,
+    });
   }
 
+  // ---------- the end of a run: a place and a signature, or a report that says what is missing ----------
+  /** A place is won and the contract waits for the signature. */
+  let offer: { entry: Entry; released: Entry | null; since: number } | null = null;
+  /** Shorter than the big screen waits (SIGN_WAIT_MS), however often the fan touches the pad: then it counts as drawn. */
+  const PEN_MS = 27_000;
+  /** What the results screen shows once the announcement is over. */
+  let shown: { entry: Entry; card: CardData; draft: DraftStatus | null } | null = null;
+
   function finish(report: Report): void {
-    const t = now();
     const day = dayKeyOf(new Date());
-    const before = board.today(day, 1)[0];
+    // The recorded run plays on an empty board and is not saved.
+    const before = replay ? [] : board.today(day);
     const entry: Entry = {
       id: `${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6).toString(36)}`,
       callsign: report.callsign,
@@ -237,38 +372,87 @@ function boot(): void {
       at: Date.now(),
       day,
     };
-    const { rankToday } = board.add(entry);
-    channel?.postMessage({ type: 'entry', id: entry.id });
-    const newBest = rankToday === 1 && (!before || report.overall > before.overall);
-    const url = shareUrl(publicBaseUrl(), {
-      callsign: report.callsign,
-      overall: report.overall,
-      attrs: report.attributes,
-      archetype: report.archetype.id,
-      day,
-      rank: rankToday,
-    });
-    const qr = qrcode(0, 'M');
-    qr.addData(url);
-    qr.make();
-    ui.showResults({
-      callsign: report.callsign,
-      overall: report.overall,
-      attrs: report.attributes,
-      archetype: report.archetype.id,
-      notes: report.notes,
-      rank: rankToday,
-      plays: board.stats(day).plays,
-      newBest,
-      draft: draftStatus(board.today(day), entry),
-      qrSvg: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }),
-    });
-    sfx.fanfare();
-    if (report.overall >= 75 || newBest) {
-      for (let i = 0; i < 6; i++)
-        renderer.burst({ x: Math.random() * arena.w, y: Math.random() * arena.h * 0.6 }, i % 2 ? '#fbbf24' : '#7dd3fc', 26, 1.4);
+    const draft = draftStatus(before, entry);
+    const released = draft?.drafted ? startingFive(before)[draft.role as RoleId] : null;
+    if (!draft?.drafted) entry.sig = '';
+    let rank = 1;
+    if (!replay) {
+      rank = board.add(entry).rankToday;
+      channel?.postMessage({ type: 'entry', id: entry.id });
     }
-    auto?.onResults(t);
+    shown = {
+      entry,
+      draft,
+      card: {
+        callsign: report.callsign,
+        overall: report.overall,
+        attrs: report.attributes,
+        archetype: report.archetype.id,
+        notes: report.notes,
+        rank,
+        plays: board.stats(day).plays,
+        newBest: rank === 1 && (!before[0] || report.overall > before[0].overall),
+        draft,
+      },
+    };
+    if (draft?.drafted) {
+      offer = { entry, released, since: now() };
+      sfx.fanfare();
+      ui.showOffer(entry.callsign, draft, released?.callsign ?? null, day);
+    } else showResults();
+    (replay?.auto ?? pilot)?.onResults(now());
+  }
+
+  /** Writes the signature to the board, exactly once per offer. */
+  function settle(sig: string): void {
+    const o = offer!;
+    offer = null;
+    o.entry.sig = sig;
+    if (replay) return;
+    board.sign(o.entry.id, sig);
+    channel?.postMessage({ type: 'entry', id: o.entry.id });
+  }
+
+  function sign(strokes: Strokes): void {
+    if (!offer) return;
+    const { entry, released } = offer;
+    settle(encodeSignature(strokes));
+    session.touch(now());
+    show.play({ type: 'signed', entry, released, ms: replay ? 3400 : 5200 });
+    if (soakRuns) show.stop(); // the soak test builds every poster but does not wait for it
+  }
+
+  function afterShow(): void {
+    if (replay) return stopReplay();
+    session.touch(now());
+    if (shown && ui.current === 'offer') showResults();
+  }
+
+  function showResults(): void {
+    const { entry, card, draft } = shown!;
+    const qr = qrcode(0, 'L');
+    qr.addData(
+      shareUrl(publicBaseUrl(), {
+        callsign: entry.callsign,
+        overall: entry.overall,
+        attrs: entry.attrs,
+        archetype: entry.archetype,
+        day: entry.day,
+        rank: card.rank!,
+        signed: !!draft?.drafted,
+        sig: entry.sig ?? '',
+      }),
+    );
+    qr.make();
+    ui.showResults({ ...card, qrSvg: qr.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }, posterOf(entry, draft?.drafted ? 'SIGNED' : 'TRIED OUT'));
+    if (!draft?.drafted) sfx.fanfare();
+  }
+
+  /** Every way out of the results: a contract nobody signed counts with the typed name, and no poster stays up. */
+  function leaveResults(): void {
+    if (offer) settle('');
+    shown = null;
+    show.stop();
   }
 
   // ---------- feedback: sound and particles from drill events ----------
@@ -280,12 +464,12 @@ function boot(): void {
           if (!quiet) sfx.go();
           break;
         case 'hit':
-          if (p) renderer.burst(p, '#7dd3fc', 16);
-          if (p && e.value !== undefined) renderer.float(p, `${e.value} ms`, '#e0f2fe', t);
+          if (p) renderer.burst(p, PRINT.red, 16);
+          if (p && e.value !== undefined) renderer.float(p, `${e.value} ms`, PRINT.ink, t);
           if (!quiet) sfx.hit();
           break;
         case 'miss':
-          if (p) renderer.burst(p, '#64748b', 5, 0.4);
+          if (p) renderer.burst(p, PRINT.faded, 5, 0.4);
           if (!quiet) sfx.miss();
           break;
         case 'early':
@@ -296,20 +480,20 @@ function boot(): void {
           break;
         case 'friendly':
           if (p) {
-            renderer.burst(p, '#22d3ee', 22);
-            renderer.float(p, 'FRIENDLY FIRE', '#ff5a4e', t);
+            renderer.burst(p, PRINT.pen, 22);
+            renderer.float(p, 'FRIENDLY FIRE', PRINT.red, t);
           }
           if (!quiet) {
             sfx.friendly();
-            renderer.flash('#ff2d2d', t, 260);
+            renderer.flash(PRINT.red, t, 260);
             renderer.shake(t, 240);
           }
           break;
         case 'expire':
-          if (p) renderer.float(p, 'MISSED', '#fb923c', t);
+          if (p) renderer.float(p, 'MISSED', PRINT.red, t);
           break;
         case 'hold':
-          if (p) renderer.float(p, 'GOOD HOLD', '#4ade80', t);
+          if (p) renderer.float(p, 'GOOD HOLD', PRINT.pen, t);
           break;
         case 'spawn':
           if (!quiet && session.currentKind() === 'awareness') sfx.spawn();
@@ -345,18 +529,22 @@ function boot(): void {
   uiRoot.addEventListener('pointerdown', () => session.touch(now()));
   document.addEventListener('keydown', () => session.touch(now()));
   window.addEventListener('contextmenu', (e) => e.preventDefault());
-  window.addEventListener('resize', () => renderer.resize());
+  window.addEventListener('resize', () => {
+    renderer.resize();
+    ui.refit();
+    show.refit();
+  });
   document.addEventListener('visibilitychange', () => {
     // A hidden tab freezes animation frames; when it comes back the idle timers decide what happens.
     if (!document.hidden) renderer.resize();
   });
 
   // Leaderboard changes from the staff panel in another tab.
-  channel?.addEventListener('message', (m) => {
-    if ((m.data as { type?: string })?.type === 'cleared') {
-      board.reload();
-      if (session.phase === 'attract') showAttract();
-    }
+  channel?.addEventListener('message', () => {
+    board.reload();
+    if (replay) return;
+    if (ui.current === 'attract') showAttract();
+    else if (shown && !board.today(shown.entry.day).some((e) => e.id === shown!.entry.id)) handle(session.nextPlayer(now()));
   });
 
   // ---------- staff panel ----------
@@ -366,29 +554,33 @@ function boot(): void {
   uiRoot.addEventListener('pointerdown', () => (staffTouched = now()));
   document.addEventListener('keydown', () => (staffTouched = now()));
   function openStaff(): void {
+    leaveResults(); // a poster on this screen comes down first
     staffTouched = now();
     const day = dayKeyOf(new Date());
     const list = staffList(board.today(day), 30)
       .map(
         ({ entry: e, rank }) =>
-          `<div class="entry"><span>${rank}</span><span>${esc(e.callsign)}</span><b>${e.overall}</b><button class="x" data-rm="${esc(e.id)}">REMOVE</button></div>`,
+          `<div class="entry"><span>${rank}</span><span>${esc(e.callsign)}</span><b>${e.overall}</b><button class="x" data-rm="${esc(e.id)}" data-name="${esc(e.callsign)}">Remove</button></div>`,
       )
       .join('');
     const st = board.stats(day);
+    const taken = Object.values(startingFive(board.today(day))).filter(Boolean).length;
     ui.showStaff(
-      `<div class="panel">
+      `<div class="paper">
         <h3>STAFF PANEL</h3>
-        <label>EVENT NAME (shown on the attract screen)<input type="text" data-ev value="${esc(settings.eventName)}" maxlength="40"/></label>
+        <label>Event name (shown on both screens)<input type="text" data-ev value="${esc(settings.eventName)}" maxlength="40"/></label>
         <div class="grid">
           <button class="btn" data-act="sound">SOUND: ${settings.sound ? 'ON' : 'OFF'}</button>
-          <button class="btn" data-act="board">OPEN LEADERBOARD MONITOR</button>
+          <button class="btn" data-act="motion">MOTION: ${calm() ? 'REDUCED' : 'FULL'}</button>
+          <button class="btn" data-act="board">OPEN BIG SCREEN</button>
+          <button class="btn" data-act="call" ${taken === 5 ? '' : 'disabled'}>CALL THE FIVE TO THE BOOTH${taken === 5 ? '' : ` (${taken} of 5)`}</button>
           <button class="btn" data-act="full">FULLSCREEN</button>
           <button class="btn" data-act="csv">EXPORT CSV</button>
           <button class="btn" data-act="clear">CLEAR TODAY</button>
           <button class="btn primary" data-act="close">CLOSE</button>
         </div>
         <div class="meta">Today: ${st.plays} plays · best ${st.best} · average ${st.average}. Data stays on this device (localStorage), no network needed.</div>
-        <h3>TODAY'S BOARD (remove anything inappropriate)</h3>
+        <h3>TODAY'S NAMES</h3><div class="meta">Remove takes a name off both screens at once and blocks it for the rest of the day.</div>
         ${list || '<div class="meta">No entries yet.</div>'}
       </div>`,
       (el) => {
@@ -399,8 +591,9 @@ function boot(): void {
           const act = b.getAttribute('data-act');
           staffTouched = now();
           if (rm) {
-            if (!confirm('Remove this entry from the leaderboard?')) return;
             board.remove(rm);
+            settings.blocked = { day, names: [...blockedToday(), b.getAttribute('data-name')!] };
+            saveSettings(settings);
             channel?.postMessage({ type: 'entry', id: rm });
             openStaff();
           } else if (act === 'sound') {
@@ -408,6 +601,15 @@ function boot(): void {
             sfx.enabled = settings.sound;
             saveSettings(settings);
             openStaff();
+          } else if (act === 'motion') {
+            settings.calm = !settings.calm;
+            saveSettings(settings);
+            applyMotion();
+            openStaff();
+          } else if (act === 'call') {
+            channel?.postMessage({ type: 'call' });
+            b.textContent = 'CALLED: LOOK AT THE BIG SCREEN';
+            b.setAttribute('disabled', '');
           } else if (act === 'board') {
             window.open('./board.html', 'scouted-board', 'popup,width=1280,height=720');
           } else if (act === 'full') {
@@ -416,12 +618,14 @@ function boot(): void {
             const blob = new Blob([board.exportCsv()], { type: 'text/csv' });
             const a = document.createElement('a');
             a.href = URL.createObjectURL(blob);
-            a.download = `scouted-${day}.csv`;
+            a.download = `signed-${day}.csv`;
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 1000);
           } else if (act === 'clear') {
-            if (confirm(`Clear today's leaderboard (${st.plays} plays)? Export CSV first if you need it.`)) {
+            if (confirm(`Clear today's names and places (${st.plays} plays)? Export CSV first if you need it.`)) {
               board.clearDay(day);
+              settings.blocked = { day, names: [] };
+              saveSettings(settings);
               channel?.postMessage({ type: 'cleared' });
               openStaff();
             }
@@ -459,19 +663,19 @@ function boot(): void {
   (window as unknown as { __loopErrors: () => number }).__loopErrors = () => loopErrors;
 
   function step(): void {
-    const steps = soakRuns ? 24 : 1;
+    const steps = soakRuns ? 24 : replay ? replaySteps() : 1;
     const t0 = performance.now();
     for (let i = 0; i < steps; i++) {
-      if (soakRuns) virtualNow += 1000 / 60;
+      if (virtualNow !== null) virtualNow += soakRuns ? 1000 / 60 : REPLAY_STEP_MS;
       const t = now();
       const active = session.activeDrill();
-      auto?.step(t);
+      (replay?.auto ?? pilot)?.step(t);
       handle(session.tick(t));
-      if (active) effects(active.drainEvents(), t);
-      if (session.phase === 'attract' && ui.current === 'attract') demoStep(t);
+      if (active) effects(active.drainEvents(), t, replay !== null);
     }
     const t = now();
     if (ui.current === 'staff' && t - staffTouched > STAFF_IDLE_MS) handle(session.nextPlayer(t));
+    if (offer && t - offer.since > PEN_MS) ui.takePen();
     if (session.phase === 'intro') ui.updateIntro(session.introLeftMs(t), SESSION_DEFAULTS.introMs);
     if (session.phase === 'results') {
       const left = Math.ceil(session.resultsLeftMs(t) / 1000);
@@ -480,16 +684,13 @@ function boot(): void {
         lastCountdown = left;
       }
     }
-    const view = session.activeDrill()?.view(t) ?? (session.phase === 'attract' && demo ? demo.drill.view(t) : null);
-    const inDemo = session.phase === 'attract';
     renderer.draw({
       now: t,
-      view,
+      view: session.activeDrill()?.view(t) ?? null,
       kind: session.currentKind(),
       drillIndex: session.drillIndex,
       progress: session.activeDrill()?.progress(t) ?? 0,
-      demo: inDemo,
-      cursor: inDemo ? (demo?.bot.cursor ?? null) : session.phase === 'drill' && pointerIsMouse ? pointer : null,
+      cursor: session.phase === 'drill' && (pointerIsMouse || replay || pilot) ? pointer : null,
       hud: session.phase === 'drill' || session.phase === 'intro',
     });
     if (soakRuns) {
@@ -512,6 +713,13 @@ function boot(): void {
   }
 
   showAttract();
+  // A booth left on overnight: the first screen starts the new day by itself.
+  let today = dayKeyOf(new Date());
+  setInterval(() => {
+    if (ui.current !== 'attract' || today === dayKeyOf(new Date())) return;
+    today = dayKeyOf(new Date());
+    showAttract();
+  }, 20_000);
   requestAnimationFrame(frame);
 
   if (import.meta.env.PROD && 'serviceWorker' in navigator && !soakRuns) {
@@ -519,9 +727,7 @@ function boot(): void {
   }
 }
 
-function pickArena(): Arena {
-  return window.innerHeight > window.innerWidth * 1.1 ? { w: 900, h: 1600 } : { w: 1600, h: 900 };
-}
+const portrait = () => window.innerHeight > window.innerWidth * 1.1;
 
 function newSeed(): number {
   const a = new Uint32Array(1);

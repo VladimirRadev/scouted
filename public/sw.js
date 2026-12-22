@@ -1,5 +1,5 @@
 // Offline cache for booth use: after one online load, the game and the leaderboard monitor run with no Wi-Fi.
-const CACHE = 'scouted-v2';
+const CACHE = 'signed-v1';
 const CORE = ['./', './index.html', './board.html', './manifest.webmanifest', './icon.svg'];
 
 self.addEventListener('install', (event) => {

@@ -1,5 +1,6 @@
 import { ARCHETYPES, type Attributes, type ArchetypeId } from './report';
 import { startingFive } from './roster';
+import { isSignature } from './signature';
 
 /** The subset of the Web Storage API we need (localStorage fits). */
 export interface KVStorage {
@@ -18,6 +19,8 @@ export interface Entry {
   at: number;
   /** local calendar day, YYYY-MM-DD */
   day: string;
+  /** The fan's signature. Missing: still holding the pen. '': no place to sign for, or signed without drawing. */
+  sig?: string;
 }
 
 export interface BoardOptions {
@@ -67,7 +70,8 @@ export function isValidEntry(e: unknown): e is Entry {
     typeof x.at === 'number' &&
     Number.isFinite(x.at) &&
     typeof x.day === 'string' &&
-    /^\d{4}-\d{2}-\d{2}$/.test(x.day)
+    /^\d{4}-\d{2}-\d{2}$/.test(x.day) &&
+    (x.sig === undefined || isSignature(x.sig))
   );
 }
 
@@ -99,6 +103,8 @@ export function compareEntries(a: Entry, b: Entry): number {
  */
 export class Leaderboard {
   private data: Stored;
+  /** The last write failed (storage full or blocked): memory is ahead of the storage, so it must not be re-read. */
+  private unsaved = false;
   private readonly opts: BoardOptions;
 
   constructor(
@@ -135,13 +141,15 @@ export class Leaderboard {
 
   /** Re-read storage (the leaderboard monitor calls this when another window saved). */
   reload(): void {
-    this.data = this.load();
+    if (!this.unsaved) this.data = this.load();
   }
 
   private save(): void {
     try {
       this.storage.setItem(this.opts.key, JSON.stringify(this.data));
+      this.unsaved = false;
     } catch {
+      this.unsaved = true;
       /* storage full or blocked: keep playing from memory */
     }
   }
@@ -205,6 +213,13 @@ export class Leaderboard {
       best: list[0]!.overall,
       average: Math.round(list.reduce((a, b) => a + b.overall, 0) / list.length),
     };
+  }
+
+  /** Adds the signature to a saved entry. Does nothing when staff removed the entry in the meantime. */
+  sign(id: string, sig: string): void {
+    this.reload();
+    for (const e of [...Object.values(this.data.days).flat(), ...this.data.allTime]) if (e.id === id) e.sig = sig;
+    this.save();
   }
 
   remove(id: string): void {

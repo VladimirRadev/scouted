@@ -1,66 +1,64 @@
-# SCOUTED: a guide for judges
+# SIGNED: a guide for judges
 
 Every claim below points to a file, a test or a measurement in this repository.
 
-## Try it in two minutes
+## Try it
 
-1. Open https://vladimirradev.github.io/scouted/ on a laptop (or a phone). Tap the screen, type a callsign, play the
-   five drills (about 60 seconds), and read your scouting report.
-2. Open https://vladimirradev.github.io/scouted/board.html in a second tab or window: this is the booth monitor. It
-   updates within a moment of each finished run, with no server and no network.
-3. Scan the QR code on the report with a phone: the same card opens there; the card travels inside the link itself.
-4. No time to play? `https://vladimirradev.github.io/scouted/?autoplay=0.8&name=NOVA` lets a bot play one full run.
-5. Staff panel: press Ctrl+Shift+S on the game screen (event name, sound, CSV export, remove an entry).
+1. **15 seconds:** open https://vladimirradev.github.io/scouted/ and press **Watch one signing**. A recorded run of the test
+   bot plays at 7x speed, signs the contract and gets the poster. Nothing is saved.
+2. **About 75 seconds:** press **GET SIGNED**, type a call sign, play the five drills, sign with the mouse or a finger. On
+   an empty board the first player with a role gets a place (a total below 30 of 100 has no role yet; then play again).
+   You need no second screen: the announcement also plays on the screen you are using.
+3. **The big screen:** open https://vladimirradev.github.io/scouted/board.html in a second window of the same browser and play
+   again. The poster comes up there at the moment you sign.
+4. **The phone:** scan the QR code next to your poster.
+5. **Staff:** Ctrl+Shift+S, or three taps in the top-left corner: remove a name, reduce motion, turn the sound off, call
+   the five to the booth, export the day.
 
 ## The judging criteria and where the proof is
 
-### Technological implementation (JetBrains tools)
+### Technological Implementation: "How thoroughly and skillfully does the project use JetBrains tools?"
 
 | Claim | Proof |
 |---|---|
-| WebStorm is the project's IDE: shared settings, run configurations, its Vitest runner, a full Code > Inspect Code pass with every real finding fixed | [`.idea/`](.idea), [`.run/`](.run), [`docs/webstorm-vitest.png`](docs/webstorm-vitest.png), [`docs/webstorm-inspect-code.png`](docs/webstorm-inspect-code.png), commit "Fix WebStorm Inspect Code findings" |
-| JetBrains Air wrote a test for an untested booth rule and proved it catches the bug | commit 3bf74d9, video https://youtu.be/35vjUYYDWrA, [AI_SHOWCASE.md](AI_SHOWCASE.md) |
-| Junie built the Starting Five feature from a written task, following committed project guidelines | [`.junie/guidelines.md`](.junie/guidelines.md), [`.junie/sessions/`](.junie/sessions), commit "Draft today's starting five at the booth" |
-| A non-trivial, tested build: all game rules are pure TypeScript with 114 unit tests, including a 500-run state-machine soak | `npm test`; [`tests/`](tests) |
-| The game rules take time as an input, so tests replay drills frame by frame and the browser soak runs the real game 24x faster than real time | [`src/core/drills/`](src/core/drills), `?soak=300` |
-
-Category 3 recommends Rider for game development. SCOUTED is a TypeScript web game, and WebStorm is the JetBrains IDE
-built for TypeScript, so WebStorm was the right fit.
+| **Junie** wrote two real parts from written tasks, following committed guidelines: the five places (19 December) and the rules for what the big screen announces (22 December) | tasks and full logs in [`.junie/sessions/`](.junie/sessions), [`.junie/guidelines.md`](.junie/guidelines.md), commits 73c2a8e and 84f4bea; later corrections are separate commits |
+| **WebStorm** holds the shared settings and run configurations; its Vitest runner and Code > Inspect Code ran on the first version (1 December), and every real finding was fixed | [`.idea/`](.idea), [`.run/`](.run), [`docs/webstorm-vitest.png`](docs/webstorm-vitest.png), [`docs/webstorm-inspect-code.png`](docs/webstorm-inspect-code.png), commit 1e1b90a |
+| **JetBrains Air** wrote a test for an untested booth rule and proved that it catches the bug | commit 3bf74d9, video https://youtu.be/35vjUYYDWrA |
+| "A working, non-trivial implementation": the rules are pure TypeScript with 222 tests, including 500 booth runs in a row; a check drives both screens in a real Chrome | `npm test`, [`tests/`](tests), [`tests/browser/check.mjs`](tests/browser/check.mjs) |
 
 ### Design
 
 | Claim | Proof |
 |---|---|
-| Understood in two seconds: one input everywhere (point and click or tap), one sentence per drill | [`src/ui/text.ts`](src/ui/text.ts), the GIF in the [README](README.md) |
-| A complete loop: attract screen, callsign, five drills, report, take-home card, back to attract | [`src/core/session.ts`](src/core/session.ts) and its tests |
-| Feedback on every action: particles, screen shake, synthesized sound, a fanfare, a "NEW #1" banner and a "DRAFTED" banner on the monitor | [`src/ui/`](src/ui), [`src/board.ts`](src/board.ts) |
-| Readable on 720p to 1080p monitors and on phones | the monitor checked by screenshots at 1280x720, 1600x900 and 1920x1080; the take-home card at phone size in the README |
+| One idea in every screen: paper, ink and a rubber stamp on a desk, drawn by one poster function for the big screen, the booth and the phone | [`src/ui/poster.ts`](src/ui/poster.ts), the pictures in the [README](README.md) |
+| Understood in two seconds: one button, one input, one sentence per drill | [`src/ui/text.ts`](src/ui/text.ts), "Watch one signing" |
+| Options for more people: reduced motion, sound off, shapes that differ as well as colours, "Sign it for me" instead of drawing, keys for the name and the signature (the drills need a mouse or a finger) | [`src/ui/settings.ts`](src/ui/settings.ts), [`tests/audio.test.ts`](tests/audio.test.ts) |
 
-### Potential impact (booth fit)
+### Potential Impact
 
 | Claim | Proof |
 |---|---|
-| Keeps the line moving: one run is about 60 seconds; the report resets itself after 25 s | README "Why a combine" |
-| Runs a whole event day without staff: idle resets, a run with no input aborts back to attract, recovery from a corrupted leaderboard copy | README "Built for repeated booth use", [`tests/session.test.ts`](tests/session.test.ts), [`tests/leaderboard.test.ts`](tests/leaderboard.test.ts) |
-| Stays responsive under sustained use: 300 bot-played runs in Chrome with 0 errors, retained heap stays near 2 MB | README "Soak result" (two machines) |
-| Works without Wi-Fi: the leaderboard is local, the monitor syncs by BroadcastChannel, a service worker caches the game | [`public/sw.js`](public/sw.js), [`src/core/leaderboard.ts`](src/core/leaderboard.ts) |
-| A reason to return: daily board, all-time best, and five role slots a fan can realistically take | [`src/core/roster.ts`](src/core/roster.ts) |
+| Every signing gives the whole queue something to watch, and a reason to come back: a place can be lost | [`src/core/signings.ts`](src/core/signings.ts) and [its tests](tests/signings.test.ts) |
+| Careful with names on a public screen: a filter, and a staff button that takes a name off both screens and blocks it for the day | [`tests/blocklist.test.ts`](tests/blocklist.test.ts), README "Names on a public screen" |
+| Survives an event day without staff: idle resets, recovery from a broken save, 300 bot runs in Chrome with 0 errors and stable memory (without the signature pad and the big screen; the browser check covers those) | [`docs/soak-300-runs-signed-m4.json`](docs/soak-300-runs-signed-m4.json), README "Soak result" |
+| Works without Wi-Fi after the first load | [`public/sw.js`](public/sw.js), and the browser check, which stops the server and plays a full run |
 
-### Quality of the idea
+### Quality of the Idea: "does the project differ from existing concepts?"
 
-A combine is a known format. SCOUTED adds two twists that come from how pro teams actually work:
-- **The scouting report.** Every fan gets a pro-style report: overall rating, player type, radar of five attributes and
-  two scout notes with their real numbers ("Standout aim: 18 flicks in 10 s at 100% accuracy").
-- **Today's Starting Five.** The monitor drafts a roster: the best fan of the day in each of the five roles, judged on
-  the drill that defines the role. A fan who will never be #1 overall can still be drafted, and the report says exactly
-  how many points the fan needs ("SNIPER SLOT: NOVA · FLICK 88 · +4 TO TAKE IT").
+Aim tests with a score are a known concept. SIGNED uses one as a **try-out for a team**: five places, one per role, a contract
+signed by hand, a public announcement, a release when somebody better comes, and a team photo of five strangers. A fan who is
+not number one can still be the best sniper of the day.
 
 ### Presentation
 
-- Demo video under 3 minutes (2:45): https://youtu.be/JjeNpiqOc7c
-- README with a gameplay GIF and screenshots; this guide; [AI_SHOWCASE.md](AI_SHOWCASE.md) for the bonus prize.
+- The demo video (link on the Devpost page) goes from the typed name to the signature, the big screen and the phone, in short
+  cuts of one real run; a line on the screen says that a test bot plays.
+- README with pictures and a GIF, this guide, and [AI_SHOWCASE.md](AI_SHOWCASE.md) for the bonus prize.
 
 ## What is not proven
 
-- No real fans have played SCOUTED at an event yet; the bot player and the soak tests stand in for them.
-- The game uses no Cloud9 or GRID data and no Cloud9 logos: all names, art and sounds are original.
+- No real fans have played SIGNED at an event yet. The test bot and the endurance runs stand in for them.
+- WebStorm and Air were used for the first version. The signing itself was written with Junie (the announcement rules) and
+  Claude Code (everything else).
+- The name filter knows common insults in several languages, not all of them. That is why staff can remove a name.
+- The game uses no Cloud9 or GRID data and no Cloud9 logo.

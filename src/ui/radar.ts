@@ -36,13 +36,13 @@ export function radarSvg(a: Attributes, opts: { size?: number; labels?: boolean 
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${f(width)} ${size}" width="${f(width)}" height="${size}" role="img" aria-label="Attribute chart: ${AXES.map((k) => `${ATTR_LABELS[k]} ${a[k]}`).join(', ')}">`,
   );
   for (const t of [25, 50, 75, 100])
-    parts.push(`<polygon points="${ring(t)}" fill="none" stroke="rgba(186,230,253,${t === 100 ? 0.45 : 0.15})" stroke-width="1"/>`);
+    parts.push(`<polygon points="${ring(t)}" fill="none" stroke="rgba(23,22,26,${t === 100 ? 0.7 : 0.2})" stroke-width="1"/>`);
   for (const p of outer)
-    parts.push(`<line x1="${f(cx)}" y1="${f(cy)}" x2="${f(p.x)}" y2="${f(p.y)}" stroke="rgba(186,230,253,0.15)"/>`);
+    parts.push(`<line x1="${f(cx)}" y1="${f(cy)}" x2="${f(p.x)}" y2="${f(p.y)}" stroke="rgba(23,22,26,0.2)"/>`);
   parts.push(
-    `<polygon points="${pts.map((p) => `${f(p.x)},${f(p.y)}`).join(' ')}" fill="rgba(56,189,248,0.35)" stroke="#7dd3fc" stroke-width="2" stroke-linejoin="round"/>`,
+    `<polygon points="${pts.map((p) => `${f(p.x)},${f(p.y)}`).join(' ')}" fill="rgba(196,35,29,0.3)" stroke="#c4231d" stroke-width="2" stroke-linejoin="round"/>`,
   );
-  for (const p of pts) parts.push(`<circle cx="${f(p.x)}" cy="${f(p.y)}" r="3" fill="#e0f2fe"/>`);
+  for (const p of pts) parts.push(`<circle cx="${f(p.x)}" cy="${f(p.y)}" r="3" fill="#c4231d"/>`);
   if (labels) {
     AXES.forEach((k, i) => {
       const o = outer[i]!;
@@ -54,8 +54,8 @@ export function radarSvg(a: Attributes, opts: { size?: number; labels?: boolean 
       const labelY = above ? o.y - 10 - size * 0.065 : o.y + 18;
       const valueY = labelY + size * 0.065;
       parts.push(
-        `<text x="${f(lx)}" y="${f(labelY)}" text-anchor="${anchor}" font-size="${f(size * 0.045)}" font-weight="700" letter-spacing="1" fill="#bae6fd">${ATTR_LABELS[k]}</text>`,
-        `<text x="${f(lx)}" y="${f(valueY)}" text-anchor="${anchor}" font-size="${f(size * 0.06)}" font-weight="800" fill="#ffffff">${a[k]}</text>`,
+        `<text x="${f(lx)}" y="${f(labelY)}" text-anchor="${anchor}" font-size="${f(size * 0.045)}" font-weight="700" letter-spacing="1" fill="#17161a">${ATTR_LABELS[k]}</text>`,
+        `<text x="${f(lx)}" y="${f(valueY)}" text-anchor="${anchor}" font-size="${f(size * 0.06)}" font-weight="800" fill="#17161a">${a[k]}</text>`,
       );
     });
   }
