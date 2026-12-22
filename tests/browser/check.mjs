@@ -23,6 +23,8 @@ const newPage = async () => {
   const c = await connect(CDP.replace('http', 'ws') + '/devtools/page/' + targetId)
   await c.send('Page.enable'); await c.send('Runtime.enable')
   await c.send('Emulation.setFocusEmulationEnabled', { enabled: true }) // a background tab would not animate
+  // Never a sound on the machine that runs the check: without AudioContext the game stays silent (sound is tested in audio.test.ts).
+  await c.send('Page.addScriptToEvaluateOnNewDocument', { source: 'delete window.AudioContext; delete window.webkitAudioContext' })
   const evaluate = async (src) => {
     const r = await c.send('Runtime.evaluate', { expression: `(async () => { ${src} })()`, awaitPromise: true, returnByValue: true, userGesture: true })
     if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text)
