@@ -14,7 +14,7 @@ export const DRILL_INFO: Record<DrillKind, { title: string; how: string; skill: 
   },
   tracking: {
     title: 'TRACKING',
-    how: 'Keep your cursor (or finger) <b>on the moving orb</b>. Green means locked on.',
+    how: 'Keep your cursor (or finger) <b>on the moving disc</b>. Solid blue means locked on.',
     skill: 'target tracking',
   },
   decision: {

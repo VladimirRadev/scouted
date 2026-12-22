@@ -7,7 +7,7 @@ import type { RoleId } from '../core/roster';
 export const PRINT = { ink: '#17161a', paper: '#f5eddb', red: '#c4231d', pen: '#1e3f9e', faded: '#8b8069' };
 
 export type Stamp = 'SIGNED' | 'RELEASED' | 'TRIED OUT';
-const STAMP_COLOR: Record<Stamp, string> = { SIGNED: PRINT.red, RELEASED: '#3a3a40', 'TRIED OUT': PRINT.pen };
+const STAMP_COLOR: Record<Stamp, string> = { SIGNED: PRINT.red, RELEASED: '#d4700f', 'TRIED OUT': '#2c5bd0' };
 
 export interface PosterData {
   callsign: string;
@@ -22,10 +22,10 @@ export interface PosterData {
   replaces?: string | undefined;
 }
 
-const WIDE = '"Signed Wide"';
+export const WIDE = '"Signed Wide"';
 const NARROW = '"Signed Narrow"';
-const TEXT = '"Signed Text"';
-const TYPE = '"Signed Type"';
+export const TEXT = '"Signed Text"';
+export const TYPE = '"Signed Type"';
 
 /** Canvas text needs the faces loaded first; a failure only costs the look, never the game. */
 export const fontsReady: Promise<unknown> = typeof document === 'undefined' ? Promise.resolve() : Promise.allSettled(
@@ -40,7 +40,7 @@ export function makeCanvas(w: number, h: number): [HTMLCanvasElement, CanvasRend
 }
 
 /** Specks that eat into printed areas, as worn wood type and a dry stamp pad do. */
-function wear(g: CanvasRenderingContext2D, amount: number, seed: number): void {
+export function wear(g: CanvasRenderingContext2D, amount: number, seed: number): void {
   const { width: w, height: h } = g.canvas;
   const rnd = mulberry32(seed);
   g.save();
@@ -82,8 +82,29 @@ export function drawPaper(g: CanvasRenderingContext2D, w: number, h: number, see
   g.fillRect(0, 0, w, h);
 }
 
+/** The desk under the paper: light wood boards. */
+export function drawDesk(g: CanvasRenderingContext2D, w: number, h: number): void {
+  const rnd = mulberry32(3);
+  const board = Math.max(60, h / 5);
+  for (let y = 0, i = 0; y < h; y += board, i++) {
+    g.fillStyle = ['#d8bc8c', '#d2b482', '#dcc194', '#d5b888'][i % 4]!;
+    g.fillRect(0, y, w, board + 1);
+    for (let n = 0; n < 26; n++) {
+      const gy = y + rnd() * board;
+      g.strokeStyle = `rgba(110, 72, 24, ${0.04 + rnd() * 0.09})`;
+      g.lineWidth = 0.6 + rnd() * 1.6;
+      g.beginPath();
+      g.moveTo(0, gy);
+      g.bezierCurveTo(w * 0.3, gy + (rnd() - 0.5) * board * 0.16, w * 0.7, gy + (rnd() - 0.5) * board * 0.16, w, gy + (rnd() - 0.5) * board * 0.1);
+      g.stroke();
+    }
+    g.fillStyle = 'rgba(80, 50, 14, 0.35)';
+    g.fillRect(0, y, w, Math.max(1, h / 700));
+  }
+}
+
 /** Largest setting of one line in the box: wide or narrow wood type, stretched a little to fill the measure. */
-function setBig(g: CanvasRenderingContext2D, text: string, x: number, y: number, boxW: number, boxH: number, outline = false): void {
+export function setBig(g: CanvasRenderingContext2D, text: string, x: number, y: number, boxW: number, boxH: number, outline = false): void {
   let best = { face: WIDE, size: 0, sx: 1, w: 0, up: 0, left: 0 };
   g.textAlign = 'left';
   g.textBaseline = 'alphabetic';
@@ -110,7 +131,7 @@ function setBig(g: CanvasRenderingContext2D, text: string, x: number, y: number,
 }
 
 /** One line at `px`, shrunk when it would run past `max`. */
-function line(g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, font: string, max: number, align: CanvasTextAlign = 'left'): number {
+export function line(g: CanvasRenderingContext2D, text: string, x: number, y: number, px: number, font: string, max: number, align: CanvasTextAlign = 'left'): number {
   g.textAlign = align;
   g.textBaseline = 'alphabetic';
   g.font = `${font.includes('Wide') || font.includes('Narrow') ? 900 : font.includes('Type') ? 700 : 800} ${px}px ${font}`;
@@ -139,15 +160,117 @@ export function drawInk(g: CanvasRenderingContext2D, strokes: Strokes, x: number
   g.restore();
 }
 
+/** Cut-paper heads, one per place: tone, hair or headgear, shirt. No faces, so nobody is portrayed. */
+const HEADS: Record<RoleId, { tone: string; top: 'cap' | 'headset' | 'long' | 'crop' | 'bun'; shirt: string }> = {
+  anchor: { tone: '#e6b98f', top: 'cap', shirt: PRINT.ink },
+  sniper: { tone: '#8d5a3b', top: 'headset', shirt: PRINT.red },
+  shotcaller: { tone: '#f1cfa9', top: 'long', shirt: PRINT.ink },
+  entry: { tone: '#b87c50', top: 'crop', shirt: PRINT.red },
+  clutch: { tone: '#d9a274', top: 'bun', shirt: PRINT.ink },
+};
+
+/** One player from the waist up; `s` is about the shoulder width. The number on the shirt is the rating. */
+export function drawPlayer(g: CanvasRenderingContext2D, x: number, ground: number, s: number, role: RoleId, rating: number): void {
+  const head = HEADS[role];
+  const y = ground - s * 1.62; // chin
+  g.save();
+  g.translate(x, y);
+  g.lineJoin = 'round';
+  // behind the head
+  g.fillStyle = PRINT.ink;
+  if (head.top === 'long') {
+    g.beginPath();
+    g.roundRect(-s * 0.36, -s * 0.72, s * 0.72, s * 0.98, s * 0.3);
+    g.fill();
+  }
+  if (head.top === 'bun') {
+    g.beginPath();
+    g.arc(0, -s * 0.82, s * 0.17, 0, Math.PI * 2);
+    g.fill();
+  }
+  // neck and jersey
+  g.fillStyle = head.tone;
+  g.fillRect(-s * 0.13, -s * 0.1, s * 0.26, s * 0.36);
+  g.fillStyle = head.shirt;
+  g.beginPath();
+  g.moveTo(-s * 0.17, s * 0.1);
+  g.quadraticCurveTo(0, s * 0.3, s * 0.17, s * 0.1);
+  g.quadraticCurveTo(s * 0.62, s * 0.18, s * 0.72, s * 0.52);
+  g.lineTo(s * 0.86, s * 1.62);
+  g.lineTo(-s * 0.86, s * 1.62);
+  g.lineTo(-s * 0.72, s * 0.52);
+  g.quadraticCurveTo(-s * 0.62, s * 0.18, -s * 0.17, s * 0.1);
+  g.fill();
+  g.strokeStyle = PRINT.paper;
+  g.lineWidth = s * 0.03;
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(side * s * 0.5, s * 0.72);
+    g.lineTo(side * s * 0.55, s * 1.62);
+    g.stroke();
+  }
+  // head
+  g.fillStyle = head.tone;
+  g.beginPath();
+  g.ellipse(0, -s * 0.34, s * 0.27, s * 0.34, 0, 0, Math.PI * 2);
+  g.fill();
+  g.fillStyle = PRINT.ink;
+  g.strokeStyle = PRINT.ink;
+  const cap = (from: number, to: number) => {
+    g.beginPath();
+    g.ellipse(0, -s * 0.36, s * 0.3, s * 0.36, 0, from, to);
+    g.fill();
+  };
+  if (head.top === 'cap') {
+    g.fillStyle = PRINT.red;
+    cap(Math.PI, 0);
+    g.beginPath();
+    g.roundRect(-s * 0.1, -s * 0.42, s * 0.56, s * 0.09, s * 0.04);
+    g.fill();
+  } else cap(Math.PI * (head.top === 'crop' ? 1.06 : 1.02), -Math.PI * 0.04);
+  if (head.top === 'headset') {
+    g.lineWidth = s * 0.07;
+    g.strokeStyle = PRINT.pen;
+    g.beginPath();
+    g.arc(0, -s * 0.36, s * 0.35, Math.PI, 0);
+    g.stroke();
+    g.fillStyle = PRINT.pen;
+    for (const side of [-1, 1]) {
+      g.beginPath();
+      g.roundRect(side * s * 0.33 - s * 0.08, -s * 0.46, s * 0.16, s * 0.28, s * 0.06);
+      g.fill();
+    }
+  }
+  g.fillStyle = PRINT.paper;
+  g.font = `900 ${s * 0.72}px ${NARROW}`;
+  g.textAlign = 'center';
+  g.textBaseline = 'alphabetic';
+  g.fillText(String(rating), 0, s * 1.18);
+  g.restore();
+}
+
+/** A printed panel with a dot screen that gets denser towards the ground. */
+export function drawBackdrop(g: CanvasRenderingContext2D, x0: number, top: number, w: number, h: number, dot: number): void {
+  g.fillStyle = '#e9b949';
+  g.fillRect(x0, top, w, h);
+  g.fillStyle = 'rgba(196, 35, 29, 0.35)';
+  for (let y = top + dot / 2, r = 0; y < top + h; y += dot, r++)
+    for (let x = x0 + (r % 2 ? dot : dot / 2); x < x0 + w - dot * 0.3; x += dot) {
+      g.beginPath();
+      g.arc(x, y, dot * 0.42 * ((y - top) / h), 0, Math.PI * 2);
+      g.fill();
+    }
+}
+
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 export const dayText = (day: string) => `${Number(day.slice(8))} ${MONTHS[Number(day.slice(5, 7)) - 1]} ${day.slice(0, 4)}`;
 export const SMALL_PRINT = 'Souvenir of a booth game. Not a real player contract.';
 
 /** Where the stamp lands, in fractions of the poster: shared by the still picture and the falling stamp. */
 export function stampPlace(w: number, h: number): { cx: number; cy: number; w: number; deg: number } {
-  if (w / h > 1.1) return { cx: 0.77, cy: 0.61, w: Math.min(0.42, (0.74 * h) / w), deg: -8 };
+  if (w / h > 1.1) return { cx: 0.775, cy: 0.575, w: Math.min(0.4, (0.66 * h) / w), deg: -7 };
   const u = w / 80;
-  return { cx: 0.64, cy: (h - u * 28.5) / h, w: 0.62, deg: -6 };
+  return { cx: 0.65, cy: (h - u * 30.5) / h, w: 0.55, deg: -5 };
 }
 
 /** The signing poster, wide or tall. One drawing for the big screen, the booth, the phone and the saved picture. */
@@ -178,31 +301,45 @@ export function drawPoster(g: CanvasRenderingContext2D, w: number, h: number, p:
     if (p.replaces) line(k, SMALL_PRINT, m, low + u * 25.2, u * 2.2, TYPE, iw * 0.42);
     if (!empty) {
       setBig(big, String(p.rating), m + iw * 0.455, low + u * 4, u * 15, u * 11.5);
-      line(k, 'RATING', m + iw * 0.455, low + u * 21.6, u * 3.1, TEXT, u * 15);
+      line(k, 'OF 100 POINTS', m + iw * 0.455, low + u * 21.6, u * 3.1, TEXT, iw * 0.21);
     }
     const sx = m + iw * 0.7;
     rule(low + u * 17.4, u * 0.35, sx, w - m);
     line(k, 'Signature', sx, low + u * 21.6, u * 3.1, TYPE, iw * 0.3);
-    drawInk(k, strokes, sx, low - u * 1, iw * 0.3, u * 20, u * 0.8);
+    drawInk(k, strokes, sx + u, low + u * 4, iw * 0.3 - u * 2, u * 13.6, u * 0.8);
     if (!strokes.length && !empty) line(k, `x ${p.callsign}`, sx + u * 2, low + u * 15.4, u * 6, TYPE, iw * 0.26);
   } else {
     line(k, "TODAY'S FIVE", m, m + u * 4, u * 5, WIDE, iw * 0.62);
     line(k, p.day ? dayText(p.day) : '', w - m, m + u * 4, u * 4, TEXT, iw * 0.34, 'right');
     rule(m + u * 6.4, u);
     const sign = h - m - u * 6; // the signature line
-    const row = sign - u * 25; // rating left, stamp right
-    const roleH = u * 10;
-    setBig(big, p.callsign, m, m + u * 10, iw, row - roleH - u * 6 - (m + u * 10), empty);
+    const row = sign - u * 31; // rating left, stamp right, the signature below both
+    const roleH = u * 9;
+    // A narrow, tall poster (the big screen's five) has room for the player above the name.
+    let top = m + u * 10;
+    const spare = row - roleH - u * 6 - top - u * 36;
+    if (spare > u * 30 && p.role) {
+      drawBackdrop(big, m, top, iw, spare, u * 4);
+      big.save();
+      big.beginPath();
+      big.rect(m, top - u * 2, iw, spare + u * 2);
+      big.clip();
+      drawPlayer(big, w / 2, top + spare, Math.min(iw * 0.52, spare / 2.75), p.role, p.rating!);
+      big.restore();
+      big.fillStyle = PRINT.ink;
+      top += spare + u * 4;
+    }
+    setBig(big, p.callsign, m, top, iw, row - roleH - u * 6 - top, empty);
     setBig(big, role, m, row - roleH - u * 3, iw, roleH);
     rule(row, u * 0.5);
     if (!empty) {
       setBig(big, String(p.rating), m, row + u * 3, u * 17, u * 11);
-      line(k, 'RATING', m, row + u * 17.6, u * 3, TEXT, u * 17);
+      line(k, 'OF 100 POINTS', m, row + u * 17.4, u * 2.6, TEXT, u * 21);
     }
     rule(sign, u * 0.35);
     line(k, p.replaces ? `Takes the place of ${p.replaces}.` : 'Signature', m, sign + u * 3.6, u * 2.7, TYPE, iw);
-    drawInk(k, strokes, m + u * 22, sign - u * 15, u * 46, u * 17, u * 0.75);
-    if (!strokes.length && !empty) line(k, `x ${p.callsign}`, m + u, sign - u * 1.6, u * 5, TYPE, iw * 0.4);
+    drawInk(k, strokes, m + u * 2, sign - u * 10.6, u * 50, u * 11.4, u * 0.75);
+    if (!strokes.length && !empty) line(k, `x ${p.callsign}`, m + u, sign - u * 1.6, u * 5, TYPE, iw * 0.6);
     line(k, SMALL_PRINT, m, sign + u * 7, u * 2.1, TYPE, iw);
   }
   wear(big, 1, 11);
