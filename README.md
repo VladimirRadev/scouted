@@ -22,7 +22,7 @@ the same; the signing, the look and the big screen are new.
 
 | The big screen when somebody signs | The five places between two signings |
 |---|---|
-| ![Full-screen poster: NOVA, SNIPER, 67 of 100 points, with signature and red SIGNED stamp](docs/signed.jpg) | ![Five signed contracts side by side, each with the score to beat](docs/board.jpg) |
+| ![Full-screen poster: NOVA, SNIPER, 66 of 100 points, with signature and red SIGNED stamp](docs/signed.jpg) | ![Five signed contracts side by side, each with the score to beat](docs/board.jpg) |
 | **Somebody better came** | **All five places are taken** |
 | ![The poster of NOVA with an orange RELEASED stamp](docs/released.jpg) | ![Team photo: five drawn players with their numbers and call signs](docs/team.jpg) |
 | **The contract, signed by hand** | **The poster on the fan's phone** |
@@ -36,7 +36,7 @@ All players in these pictures are the test bot or sample data.
 |---|---|
 | Many booth games end with a number that nobody remembers | It ends with a moment: a contract, a stamp, your name on the big screen. |
 | The people in the queue have nothing to watch | Every signing stops the big screen for nine seconds, visible from across the hall. |
-| One number one means that most fans have no chance | Five places, one per role, each decided by one drill. In the demo video (sample data) NOVA has only the fourth-best total, 67 of 100, but nobody aimed better, so NOVA is signed. |
+| One number one means that most fans have no chance | Five places, one per role, each decided by one drill. In the demo video (sample data) NOVA has only the fourth-best total, 66 of 100, but nobody aimed better, so NOVA is signed. |
 | No reason to come back | A place can be lost. The big screen shows the score to beat, and the report says how many points are missing. |
 | The fan should take something home | A QR code opens the same poster on the phone, with the fan's own signature. The poster is inside the link itself, so no server stores it; the phone needs the public page and internet to open it. |
 | The line must move | One run is about 60 seconds. The result resets itself after 25 seconds without a touch. |
@@ -153,10 +153,10 @@ seconds. Raw output of the SIGNED build: [`docs/soak-300-runs-signed-m4.json`](d
 
 | Measure | SIGNED, Chrome 159, Apple M4 Max, 22 Dec 2026 | First build, Chrome 158, Linux (WSL2 on a Windows 10 laptop), 30 Nov 2026 |
 |---|---|---|
-| Runs completed | 300 of 300 (about 310 minutes of simulated booth play in 6 min 45 s) | 300 of 300 |
+| Runs completed | 300 of 300 (about 310 minutes of simulated booth play in 5 min 52 s) | 300 of 300 |
 | Errors | 0 | 0 |
-| Retained JS heap after GC | 12.25 MB after run 3, 13.02 MB after run 158, 12.87 MB after run 300 (max sample 14.82 MB) | 1.3 MB after run 2, 2.1 MB after run 283 (max sample 2.6 MB) |
-| Render time per animation frame (24 simulated frames + 1 drawn frame) | p50 0.3 ms, p95 2.3 ms, p99 20.3 ms | p50 0.3 ms, p95 0.8 ms, p99 2.3 ms |
+| Retained JS heap after GC | 12.23 MB after run 4, 12.88 MB after run 156, 12.94 MB after run 300 (max sample 13.78 MB) | 1.3 MB after run 2, 2.1 MB after run 283 (max sample 2.6 MB) |
+| Render time per animation frame (24 simulated frames + 1 drawn frame) | p50 0.2 ms, p95 0.4 ms, p99 5.7 ms | p50 0.3 ms, p95 0.8 ms, p99 2.3 ms |
 
 The SIGNED build holds more memory than the first one, but it does not grow with the number of runs. In this mode each
 announcement is built and closed at once and the contract is signed without drawing, so this test does not cover the
