@@ -702,8 +702,8 @@ button {
 }
 
 .share-page .poster-slot {
-  width: 100%;
-  aspect-ratio: 3 / 4;
+  height: min(80svh, 160vw); /* the buttons stay in view under the poster */
+  aspect-ratio: 9 / 16;
 }
 
 .share-page h1 {

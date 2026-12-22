@@ -251,15 +251,20 @@ export function drawPlayer(g: CanvasRenderingContext2D, x: number, ground: numbe
 
 /** A printed panel with a dot screen that gets denser towards the ground. */
 export function drawBackdrop(g: CanvasRenderingContext2D, x0: number, top: number, w: number, h: number, dot: number): void {
+  g.save();
+  g.beginPath();
+  g.rect(x0, top, w, h);
+  g.clip();
   g.fillStyle = '#e9b949';
   g.fillRect(x0, top, w, h);
   g.fillStyle = 'rgba(196, 35, 29, 0.35)';
   for (let y = top + dot / 2, r = 0; y < top + h; y += dot, r++)
-    for (let x = x0 + (r % 2 ? dot : dot / 2); x < x0 + w - dot * 0.3; x += dot) {
+    for (let x = x0 + (r % 2 ? dot : dot / 2); x < x0 + w; x += dot) {
       g.beginPath();
       g.arc(x, y, dot * 0.42 * ((y - top) / h), 0, Math.PI * 2);
       g.fill();
     }
+  g.restore();
 }
 
 const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];

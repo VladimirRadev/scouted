@@ -40,16 +40,16 @@ function renderSharePage(code: string): void {
   const today = card.day === dayKeyOf(new Date());
   uiRoot.innerHTML = `<section class="screen">
     <div class="poster-slot"></div>
+    <div class="actions"><button class="btn primary" data-act="share">Share</button><button class="btn" data-act="save">Save picture</button></div>
     <h1>${card.signed ? (today ? "YOU ARE IN TODAY'S FIVE" : `SIGNED ON ${dayText(card.day)}`) : 'YOU TRIED OUT'}</h1>
     <p>${card.signed ? (today ? 'Save the poster now. If somebody beats you, your place is gone.' : 'One of the five of that day.') : 'Come back to the booth and take a place in the five.'}</p>
-    <div class="actions"><button class="btn primary" data-act="share">Share</button><button class="btn" data-act="save">Save picture</button></div>
     ${cardHtml(card, { radar: true })}
   </section>`;
   const slot = uiRoot.querySelector<HTMLElement>('.poster-slot')!;
-  slot.appendChild(posterElement(slot.clientWidth, (slot.clientWidth * 4) / 3, poster, true));
+  slot.appendChild(posterElement(slot.clientWidth, slot.clientHeight, poster, true));
 
   const picture = async (): Promise<File> => {
-    const [c, g] = makeCanvas(1080, 1440);
+    const [c, g] = makeCanvas(1080, 1920); // the format of a phone story
     drawPoster(g, c.width, c.height, poster, true);
     const blob = await new Promise<Blob | null>((r) => c.toBlob(r, 'image/png'));
     return new File([blob!], `signed-${card.callsign}.png`, { type: 'image/png' });
