@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { dayKeyOf, Leaderboard, type Entry, type KVStorage } from '../src/core/leaderboard';
+import { startingFive } from '../src/core/roster';
 
 class MemStorage implements KVStorage {
   data = new Map<string, string>();
@@ -74,6 +75,27 @@ describe('Leaderboard', () => {
     expect(lb.today('2026-11-30')[9]!.overall).toBe(30);
     expect(lb.allTime()).toHaveLength(5);
     expect(lb.stats('2026-11-30').plays).toBe(40);
+  });
+
+  it('retains role winners even when their overall score is outside the daily cap', () => {
+    const storage = new MemStorage();
+    const lb = new Leaderboard(storage, { maxPerDay: 10 });
+    for (let i = 0; i < 10; i++) lb.add(entry(80 + i));
+    const sniper = entry(30, '2026-11-30', {
+      attrs: { reaction: 10, flick: 100, tracking: 10, decision: 10, awareness: 10 },
+    });
+    lb.add(sniper);
+    for (let i = 0; i < 10; i++) lb.add(entry(90 + Math.min(i, 9)));
+    const today = new Leaderboard(storage, { maxPerDay: 10 }).today('2026-11-30');
+    expect(today).toHaveLength(10);
+    expect(startingFive(today).sniper?.id).toBe(sniper.id);
+  });
+
+  it('ranks a fan by the entries they beat even when the cap trims them for a slot holder', () => {
+    const lb = new Leaderboard(new MemStorage(), { maxPerDay: 10 });
+    for (let i = 0; i < 9; i++) lb.add(entry(80 + i));
+    lb.add(entry(30, '2026-11-30', { attrs: { reaction: 10, flick: 100, tracking: 10, decision: 10, awareness: 10 } }));
+    expect(lb.add(entry(35)).rankToday).toBe(10);
   });
 
   it('drops days older than keepDays but keeps the all-time hall of fame', () => {

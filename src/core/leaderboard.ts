@@ -1,4 +1,5 @@
 import { ARCHETYPES, type Attributes, type ArchetypeId } from './report';
+import { startingFive } from './roster';
 
 /** The subset of the Web Storage API we need (localStorage fits). */
 export interface KVStorage {
@@ -150,7 +151,16 @@ export class Leaderboard {
     const day = (this.data.days[e.day] ??= []);
     day.push(e);
     day.sort(compareEntries);
-    if (day.length > this.opts.maxPerDay) day.length = this.opts.maxPerDay;
+    // Rank before the trim: the cap may drop this fan to keep a lower-rated slot holder.
+    const rankToday = day.findIndex((x) => x.id === e.id) + 1;
+    if (day.length > this.opts.maxPerDay) {
+      const holders = new Set(Object.values(startingFive(day)));
+      while (day.length > this.opts.maxPerDay) {
+        let i = day.length - 1;
+        while (i >= 0 && holders.has(day[i]!)) i--;
+        day.splice(i < 0 ? day.length - 1 : i, 1);
+      }
+    }
     this.data.plays[e.day] = (this.data.plays[e.day] ?? 0) + 1;
 
     this.data.allTime.push(e);
@@ -159,9 +169,8 @@ export class Leaderboard {
 
     this.prune();
     this.save();
-    const rankToday = day.findIndex((x) => x.id === e.id) + 1;
     const at = this.data.allTime.findIndex((x) => x.id === e.id);
-    return { rankToday: rankToday || day.length + 1, rankAllTime: at >= 0 ? at + 1 : null };
+    return { rankToday, rankAllTime: at >= 0 ? at + 1 : null };
   }
 
   private prune(): void {

@@ -1,5 +1,6 @@
 import type { Entry } from '../core/leaderboard';
 import { ARCHETYPES, ATTR_LABELS, tierFor, type ArchetypeId, type Attributes } from '../core/report';
+import { ROLE_DRILL, type DraftStatus } from '../core/roster';
 import { DRILL_ORDER, type DrillKind } from '../core/types';
 import { radarSvg } from './radar';
 import { DRILL_INFO } from './text';
@@ -17,6 +18,7 @@ export interface CardData {
   rank?: number;
   plays?: number;
   newBest?: boolean;
+  draft?: DraftStatus | null;
   qrSvg?: string;
   day?: string;
 }
@@ -36,6 +38,11 @@ export function cardHtml(c: CardData, opts: { actions?: boolean; countdown?: boo
     c.rank !== undefined
       ? `<div class="rank-line">#<b>${c.rank}</b> TODAY${c.plays ? ` OF ${c.plays} SCOUTED` : ''}${c.newBest ? '<span class="new-best">NEW #1</span>' : ''}</div>`
       : '';
+  const draft = c.draft
+    ? c.draft.drafted
+      ? `<div class="rank-line"><span class="new-best">DRAFTED · TODAY'S STARTING ${ARCHETYPES[c.draft.role].title}</span></div>`
+      : `<div class="rank-line">${ARCHETYPES[c.draft.role].title} SLOT: ${esc(c.draft.holder.callsign)} · ${ATTR_LABELS[ROLE_DRILL[c.draft.role]]} ${c.draft.holder.attrs[ROLE_DRILL[c.draft.role]]} · ${c.draft.holder.attrs[ROLE_DRILL[c.draft.role]] >= 100 ? 'SLOT MAXED OUT' : `+${c.draft.gap} TO TAKE IT`}</div>`
+    : '';
   const qr = c.qrSvg
     ? `<div class="qr"><div class="code">${c.qrSvg}</div><div>SCAN TO TAKE<br/>YOUR CARD HOME</div></div>`
     : '';
@@ -56,6 +63,7 @@ export function cardHtml(c: CardData, opts: { actions?: boolean; countdown?: boo
     <div class="right">
       <div class="radar">${radarSvg(c.attrs, { size: 300 })}</div>
       ${rank}
+      ${draft}
       ${qr}
     </div>
     ${

@@ -12,6 +12,9 @@ Bonus prize entry "Best AI-Powered Workflow Story" for the Cloud9 x JetBrains "S
   and the build, and inspected the whole code base; the developer decided what to fix.
 - Late in the project, one task ran through **JetBrains Air inside WebStorm** (see "What JetBrains Air did" below), with
   a 50-second video of that session: https://youtu.be/35vjUYYDWrA
+- On 19 December 2026 the biggest new feature, **Today's Starting Five**, was built by **Junie** (JetBrains' coding
+  agent, CLI 26.12.2, signed in with the developer's JetBrains account and the hackathon's AI Ultimate licence) from a
+  written task, following project guidelines committed in `.junie/guidelines.md` (see "What Junie did" below).
 
 ## What WebStorm did
 
@@ -68,6 +71,51 @@ The change was then reviewed in WebStorm's diff viewer, the whole suite ran in t
 passed**), and it was committed as **3bf74d9** ("Test the quiet-drills rule in the booth session"). The video of the
 session: https://youtu.be/35vjUYYDWrA
 
+## What Junie did
+
+**Why Junie for this feature.** The feature touches every layer at once: a new pure rule module, the leaderboard's
+storage cap, the results screen and the monitor page. That is the kind of task where an agent must read the existing
+conventions first, so it was the right test for Junie.
+
+**The guidelines.** Before the run, `.junie/guidelines.md` was committed. It tells Junie how the project is built:
+game rules stay pure TypeScript with no clock and no randomness inside them, every rule gets a Vitest test, the booth
+must work without a network, every callsign is escaped before it goes into HTML, reuse the existing helpers, add no
+dependency, delete no file and change no git history.
+
+**The task.** The full text is in [`.junie/sessions/2026-12-19-starting-five.task.md`](.junie/sessions/2026-12-19-starting-five.task.md).
+In short: give each of the five player roles a slot held by the day's best fan in that role's drill; show on the report
+whether the fan was drafted or how many points the fan needs; add a "TODAY'S STARTING FIVE" panel and a "DRAFTED AS"
+banner to the monitor; keep it on one 1920x1080 screen.
+
+**What Junie did in 4 min 35 s** (16:30:30 to 16:35:05 Sofia time; its full output is in
+[`.junie/sessions/2026-12-19-starting-five.log`](.junie/sessions/2026-12-19-starting-five.log)):
+1. Read the guidelines, the README, the report module, the game page and the screens before editing anything.
+2. Wrote `src/core/roster.ts` (role of an entry, the five slot holders, the draft status with the points gap) and
+   **exported the existing role table from `report.ts` instead of copying it**, as the guidelines asked. It also
+   replaced a duplicate copy of the drill order in `report.ts` with the shared constant.
+3. Wrote 8 roster tests (role mapping, Franchise and Undiscovered players, the pick by role attribute and not by
+   overall rating, the tie break, an empty day, drafted and not drafted with the exact gap) and 3 screen tests,
+   including one that checks a callsign like `<ACE>` is escaped on the report.
+4. Added the panel and the banner to the monitor, with the "NEW #1" banner keeping priority when both happen at once,
+   and checked the populated monitor in a headless Chrome at 1920x1080.
+5. **Found a problem the task did not mention:** the leaderboard keeps at most 200 entries per day, ordered by overall
+   rating. A fan with a low overall rating but the day's best Flick could be cut from storage and lose the Sniper
+   slot. Junie changed the trim so slot holders are kept, and wrote a regression test for it.
+6. Ran `npm test` (111 of 111 passed) and `npx tsc --noEmit` (no errors), and left the change uncommitted for review.
+
+**What the review changed.** The Claude Code agent read Junie's whole diff, re-ran the tests and the type check, and
+committed it unchanged ("Draft today's starting five at the
+booth"). Screenshots at three monitor sizes then showed that Junie's layout fitted 1920x1080 (the size it was asked
+for) but cut the latest scout's radar at 1600x900 and squeezed it at 1280x720. That was fixed in a separate commit
+("Fit the starting five on 720p-1080p monitors"): the radar now sits beside the name and fills the panel.
+A second review then found two edge cases Junie's tests did not cover, both fixed with a regression check: when staff
+removed a slot holder, the monitor announced the promoted player as "DRAFTED" although nobody had played, and a fan
+tied with a holder at the maximum drill score of 100 was told to score 101. The report now says "SLOT MAXED OUT" there. A
+third review (Claude Code's /code-review) found two more, each fixed test first: when the daily cap of 200 entries
+kept a lower-rated slot holder, the fan who had just played was dropped and their card said "#201 TODAY" (the rank is
+now taken before the trim), and a slot holder ranked below 30th could not be removed from the staff panel (the panel
+now also lists every current slot holder).
+
 ## What the AI agent did well
 
 1. **Turned the judging text into a test plan.** The Category 3 page asks for "a complete playable loop" and
@@ -94,6 +142,7 @@ session: https://youtu.be/35vjUYYDWrA
 
 ## Numbers
 
-- More than 20 small commits, 99 unit tests, a 500-run state-machine soak test and a 300-run browser soak.
+- More than 30 small commits, 114 unit tests, a 500-run state-machine soak test and a 300-run browser soak on two machines.
 - One WebStorm inspection pass: 7 files changed, every real finding fixed in one commit.
 - One JetBrains Air session: one new test for an untested booth rule, proven to catch the bug it guards against.
+- One Junie session: one complete feature (a new module, 12 new tests, two screens, one storage rule) in 4 min 35 s.
