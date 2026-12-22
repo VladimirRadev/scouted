@@ -209,3 +209,34 @@ describe('Leaderboard storage validation (tampered or future-format data)', () =
     expect(new Leaderboard(s).today('2026-11-30').map((e) => e.overall)).toEqual([70, 60]);
   });
 });
+
+describe('signatures on the board', () => {
+  it('adds the signature to the saved entry, for the day and for all time', () => {
+    const s = new MemStorage();
+    const lb = new Leaderboard(s);
+    const e = entry(70);
+    lb.add(e);
+    lb.sign(e.id, 'AAABBB');
+    const back = new Leaderboard(s);
+    expect(back.today('2026-11-30')[0]!.sig).toBe('AAABBB');
+    expect(back.allTime()[0]!.sig).toBe('AAABBB');
+  });
+
+  it('does not bring back an entry that staff removed while the fan was signing', () => {
+    const s = new MemStorage();
+    const lb = new Leaderboard(s);
+    const e = entry(70);
+    lb.add(e);
+    new Leaderboard(s).remove(e.id);
+    lb.sign(e.id, 'AAABBB');
+    expect(new Leaderboard(s).today('2026-11-30')).toEqual([]);
+  });
+
+  it('reads a board saved before signatures existed and rejects a broken signature', () => {
+    const s = new MemStorage();
+    new Leaderboard(s).add(entry(70));
+    expect(new Leaderboard(s).today('2026-11-30')).toHaveLength(1);
+    s.setItem('scouted.board.v1', s.getItem('scouted.board.v1')!.replaceAll('"day":"2026-11-30"', '"day":"2026-11-30","sig":"<script>"'));
+    expect(new Leaderboard(s).today('2026-11-30')).toEqual([]);
+  });
+});

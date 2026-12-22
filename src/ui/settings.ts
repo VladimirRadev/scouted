@@ -1,10 +1,14 @@
 export interface Settings {
   eventName: string;
   sound: boolean;
+  /** Staff switch for reduced motion: a booth machine rarely has the system setting on. */
+  calm: boolean;
+  /** Call signs staff removed today; nobody can enter them again. */
+  blocked: string[];
 }
 
 const KEY = 'scouted.settings.v1';
-const DEFAULTS: Settings = { eventName: 'LIVE EVENT', sound: true };
+const DEFAULTS: Settings = { eventName: 'LIVE EVENT', sound: true, calm: false, blocked: [] };
 
 export function loadSettings(): Settings {
   try {
@@ -13,10 +17,17 @@ export function loadSettings(): Settings {
     return {
       eventName: typeof v.eventName === 'string' ? v.eventName.slice(0, 40) : DEFAULTS.eventName,
       sound: typeof v.sound === 'boolean' ? v.sound : DEFAULTS.sound,
+      calm: typeof v.calm === 'boolean' ? v.calm : DEFAULTS.calm,
+      blocked: Array.isArray(v.blocked) ? v.blocked.filter((x) => typeof x === 'string').slice(-200) : [],
     };
   } catch {
-    return { ...DEFAULTS };
+    return { ...DEFAULTS, blocked: [] };
   }
+}
+
+/** No shake, no flash, no confetti, no falling stamp: the finished picture appears at once. */
+export function reducedMotion(s: Settings): boolean {
+  return s.calm || matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 export function saveSettings(s: Settings): void {
