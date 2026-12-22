@@ -32,7 +32,7 @@ export function draftLine(d: DraftStatus): string {
   if (d.drafted) return `SIGNED AS TODAY'S ${role}`;
   const attr = ATTR_LABELS[ROLE_DRILL[d.role]];
   const best = d.holder.attrs[ROLE_DRILL[d.role]];
-  if (best >= 100) return `${esc(d.holder.callsign)} holds the ${role} place with a perfect ${attr} score. No one can beat it today.`;
+  if (best >= 100) return `${esc(d.holder.callsign)} holds the ${role} place with a perfect ${attr} score. Only another 100 with a better total beats it.`;
   return `${d.gap} more ${attr} ${d.gap === 1 ? 'point' : 'points'} and ${esc(d.holder.callsign)} is released. Then the ${role} place is yours.`;
 }
 
@@ -65,6 +65,11 @@ export function cardHtml(c: CardData, opts: { actions?: boolean; countdown?: boo
 /** On-screen keypad rows (10 columns); '' leaves a gap, DEL is the backspace key. */
 const KEY_ROWS = ['1234567890', 'QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
 
+const NOT_REAL = 'This is a booth game, not a real player contract.';
+
+/** The invisible staff button: the top-left corner of the screen. */
+const inCorner = (e: MouseEvent) => e.clientX <= 72 && e.clientY <= 72;
+
 export interface UiHandlers {
   start(): void;
   watch(): void;
@@ -95,7 +100,7 @@ export class Ui {
     document.addEventListener(
       'pointerdown',
       (e) => {
-        if (e.clientX > 72 || e.clientY > 72) return;
+        if (!inCorner(e)) return;
         const now = performance.now();
         this.cornerTaps = this.cornerTaps.filter((x) => now - x < 1500).concat(now);
         if (this.cornerTaps.length < 3) return;
@@ -123,6 +128,7 @@ export class Ui {
   private hang(data: PosterData, falls: boolean): void {
     this.poster = { data, falls };
     const slot = this.root.querySelector<HTMLElement>('.poster-slot');
+    slot?.replaceChildren(); // the old poster would hold the place open while it is measured
     if (slot) slot.replaceChildren(posterElement(slot.clientWidth, slot.clientHeight, data, falls));
   }
 
@@ -151,7 +157,7 @@ export class Ui {
       const act = t.closest('button')?.getAttribute('data-act');
       if (act === 'watch') this.h.watch();
       // On a booth touch screen a tap on the poster means the same as the button.
-      else if (act === 'start' || t.closest('.poster-slot')) this.h.start();
+      else if (act === 'start' || (t.closest('.poster-slot') && !inCorner(e))) this.h.start();
     });
   }
 
@@ -172,14 +178,16 @@ export class Ui {
           <button class="btn primary" data-act="go">Start the clock</button>
           <button class="btn" data-act="skip">Play as guest</button>
         </div>
-        <div class="hint" role="status">If you make it, this name goes on the big screen. Letters and numbers, up to 8.</div>
+        <div class="hint" role="status">If you make it, this name goes on the big screen. Letters and numbers, up to 8. ${NOT_REAL}</div>
       </div></section>`,
       'callsign',
     );
     this.renderSlots();
+    const shownAt = performance.now();
     el.addEventListener('pointerdown', (e) => {
       const b = (e.target as HTMLElement).closest('button');
-      if (!b) return;
+      // The second tap of a double tap on GET SIGNED would land on "Start the clock".
+      if (!b || performance.now() - shownAt < 400) return;
       e.preventDefault();
       const k = b.getAttribute('data-k');
       const act = b.getAttribute('data-act');
@@ -267,14 +275,20 @@ export class Ui {
       `<section class="screen offer"><div class="paper contract">
         <div class="paper-head"><span>CONTRACT</span><span>${dayText(day)}</span></div>
         <h2>${esc(callsign)}, YOU ARE TODAY'S ${ARCHETYPES[d.role].title}.</h2>
-        <p class="clause">Your ${ATTR_LABELS[drill]} score of ${d.holder.attrs[drill]} is the best of the day.${released && released !== callsign ? ` <b>${esc(released)} is released.</b>` : ''}</p>
+        <p class="clause">Best ${ARCHETYPES[d.role].title} of the day: ${d.holder.attrs[drill]} points in ${ATTR_LABELS[drill]}.${released && released !== callsign ? ` <b>${esc(released)} is released.</b>` : ''}</p>
         <div class="pad"><span class="pad-hint">Sign here with the mouse or your finger</span></div>
         <div class="actions"><button class="btn" data-act="auto">Sign it for me</button></div>
+        <div class="hint">${NOT_REAL}</div>
       </div></section>`,
       'offer',
     );
     this.pad = new SignaturePad(el.querySelector('.pad')!, { signed: (s) => this.h.signed(s), scratch: () => this.h.scratch() });
     el.querySelector('[data-act="auto"]')!.addEventListener('click', () => this.h.signed([]));
+  }
+
+  /** Time is up: what is drawn so far is the signature. */
+  takePen(): void {
+    this.pad?.takePen();
   }
 
   /** The bot takes the pen (recorded run, video). */

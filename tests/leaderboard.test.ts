@@ -239,4 +239,19 @@ describe('signatures on the board', () => {
     s.setItem('scouted.board.v1', s.getItem('scouted.board.v1')!.replaceAll('"day":"2026-11-30"', '"day":"2026-11-30","sig":"<script>"'));
     expect(new Leaderboard(s).today('2026-11-30')).toEqual([]);
   });
+
+  it('keeps the new holder and the signature in memory when the storage is full', () => {
+    const s = new MemStorage();
+    const lb = new Leaderboard(s);
+    lb.add(entry(50));
+    s.setItem = () => {
+      throw new Error('QuotaExceededError');
+    };
+    const e = entry(90);
+    lb.add(e);
+    lb.sign(e.id, 'AAABBB');
+    lb.add(entry(60));
+    expect(lb.today('2026-11-30').map((x) => x.overall)).toEqual([90, 60, 50]);
+    expect(lb.today('2026-11-30')[0]!.sig).toBe('AAABBB');
+  });
 });

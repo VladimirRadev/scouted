@@ -68,5 +68,6 @@ describe('signed cards', () => {
     expect(link('2.SH1T.50.50.50.50.50.50.sniper.20261130.1.s.')).toBeNull();
     expect(link('2.ACE.50.50.50.50.50.50.sniper.20261130.1.s.<b>')).toBeNull();
     expect(link('2.ACE.50.50.50.50.50.50.sniper.20261130.1.x.')).toBeNull();
+    expect(link('2.ACE.50.50.50.50.50.50.sniper.20269999.1.s.')).toBeNull();
   });
 });

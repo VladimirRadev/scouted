@@ -42,7 +42,12 @@ export class SignaturePad {
     const up = (e: PointerEvent) => {
       if (e.pointerId !== this.active) return;
       this.active = null;
-      if (this.length() > 0.12) this.timer = setTimeout(() => this.finish(this.strokes), PEN_UP_MS);
+      if (this.length() > 0.12) this.timer = setTimeout(() => this.takePen(), PEN_UP_MS);
+      else {
+        const hint = host.querySelector('.pad-hint');
+        if (hint) hint.textContent = 'A little longer, please';
+        host.classList.remove('inked');
+      }
     };
     host.addEventListener('pointerup', up);
     host.addEventListener('pointercancel', up);
@@ -68,6 +73,12 @@ export class SignaturePad {
     if (this.done) return;
     this.done = true;
     this.h.signed(strokes);
+  }
+
+  /** What is on the paper now is the signature. */
+  takePen(): void {
+    clearTimeout(this.timer);
+    this.finish(this.strokes);
   }
 
   /** The bot signs: the same strokes appear point by point. */

@@ -43,7 +43,7 @@ Bonus prize entry "Best AI-Powered Workflow Story" for the Cloud9 x JetBrains "S
      file, and British spellings. The game's own words went into the project dictionary instead of being "fixed".
    All of it is one commit, "Fix WebStorm Inspect Code findings", checked again by the 98 tests and `tsc --noEmit`.
 
-The demo video shows these steps in the IDE: the project and its run configurations, the build, the Vitest run and
+The first demo video (https://youtu.be/JZEvHXnw86g) shows these steps in the IDE: the project and its run configurations, the build, the Vitest run and
 the inspection results.
 
 ## What JetBrains Air did
@@ -133,9 +133,11 @@ it wrote `src/core/signings.ts` (40 lines) on top of its own `roster.ts` from th
 `tests/signings.test.ts`, and ran the suite: 187 of 187 passed. It added one test that the task did not ask for: a team
 that is complete without a new signing gives no news.
 
-**What the review changed:** nothing. The code went in as Junie wrote it (commit 84f4bea). It was then checked from the
-outside, in Chrome with the booth screen and the big screen side by side: signed, released, replaced, removed while the poster
-was up, the fifth place and the team photo.
+**What the review changed:** nothing in Junie's module. The code went in as Junie wrote it (commit 84f4bea). It was then checked
+from the outside, in Chrome with the booth screen and the big screen side by side (`tests/browser/check.mjs`). An independent
+AI reviewer then read the whole change and found 14 defects in the code **around** it, for example: when staff removed the
+released fan, the new player's poster disappeared too; three taps for the staff panel started the game; and one in ten guest
+names was refused by our own name filter on the phone page. They are fixed, most of them with a test.
 
 **Who wrote what:** Junie wrote the five places and these announcement rules. Claude Code wrote the poster, the signature, the
 name filter, the screens and the big-screen page around them. The commits are separate, so the history shows it.
@@ -166,7 +168,7 @@ name filter, the screens and the big-screen page around them. The commits are se
 
 ## Numbers
 
-- More than 40 small commits, 192 unit tests, a 500-run state-machine soak test and a 300-run browser soak on two machines.
+- More than 45 commits, 222 unit tests, a 500-run state-machine soak test and a 300-run browser soak on two machines.
 - One WebStorm inspection pass: 7 files changed, every real finding fixed in one commit.
 - One JetBrains Air session: one new test for an untested booth rule, proven to catch the bug it guards against.
 - Junie, first session: one complete feature (a new module, 12 new tests, two screens, one storage rule) in 4 min 35 s.

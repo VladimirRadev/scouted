@@ -47,6 +47,18 @@ export type Scene =
   | { type: 'signed'; entry: Entry; released: Entry | null; ms: number }
   | { type: 'team'; five: Record<RoleId, Entry>; call: boolean; ms: number };
 
+/**
+ * What is left to show after staff removed some entries. A signing survives when only the released fan was removed:
+ * the new player is still announced, without the other name. A team photo with a removed face is dropped.
+ */
+export function withoutGone(scenes: readonly Scene[], gone: ReadonlySet<string>): Scene[] {
+  return scenes.flatMap((s): Scene[] => {
+    if (s.type === 'team') return Object.values(s.five).some((e) => gone.has(e.id)) ? [] : [s];
+    if (gone.has(s.entry.id)) return [];
+    return [s.released && gone.has(s.released.id) ? { ...s, released: null } : s];
+  });
+}
+
 /** Time from the poster's arrival to the thump of the stamp; matches the `stamp-fall` animation in style.css. */
 export const STAMP_AT_MS = 900;
 export const RELEASED_MS = 3000;
@@ -83,20 +95,26 @@ export class Announcer {
   }
 
   play(...scenes: Scene[]): void {
-    this.queue.push(...scenes);
+    // Staff may press "call the five" again and again: one call at a time is enough.
+    const calling = this.queue.some((s) => s.type === 'team' && s.call);
+    this.queue.push(...scenes.filter((s) => !(calling && s.type === 'team' && s.call)));
     if (!this.busy && this.queue.length) this.next();
   }
 
-  /** Takes everything down at once; with `gone`, only scenes that show one of these entries. */
+  /** Takes everything down at once; with `gone`, only what shows one of these entries. */
   stop(gone?: ReadonlySet<string>): void {
-    const shows = (s: Scene) => !gone || (s.type === 'team' ? Object.values(s.five).some((e) => gone.has(e.id)) : gone.has(s.entry.id) || (!!s.released && gone.has(s.released.id)));
     const current = this.queue[0];
     if (!current) return;
-    this.queue = this.queue.filter((s) => !shows(s));
-    if (!shows(current)) return;
+    this.queue = gone ? withoutGone(this.queue, gone) : [];
+    if (this.queue[0] === current) return;
     this.clear();
     if (this.queue.length) this.next();
     else this.hooks().onEnd();
+  }
+
+  /** After a rotation or a resize: the scene starts again in the new size. */
+  refit(): void {
+    if (this.busy) this.next();
   }
 
   private clear(): void {

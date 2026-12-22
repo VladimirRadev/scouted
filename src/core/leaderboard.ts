@@ -103,6 +103,8 @@ export function compareEntries(a: Entry, b: Entry): number {
  */
 export class Leaderboard {
   private data: Stored;
+  /** The last write failed (storage full or blocked): memory is ahead of the storage, so it must not be re-read. */
+  private unsaved = false;
   private readonly opts: BoardOptions;
 
   constructor(
@@ -139,13 +141,15 @@ export class Leaderboard {
 
   /** Re-read storage (the leaderboard monitor calls this when another window saved). */
   reload(): void {
-    this.data = this.load();
+    if (!this.unsaved) this.data = this.load();
   }
 
   private save(): void {
     try {
       this.storage.setItem(this.opts.key, JSON.stringify(this.data));
+      this.unsaved = false;
     } catch {
+      this.unsaved = true;
       /* storage full or blocked: keep playing from memory */
     }
   }

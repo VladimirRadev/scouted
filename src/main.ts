@@ -113,6 +113,8 @@ function boot(): void {
     onEnd: afterShow,
   }));
 
+  const blockedToday = () => (settings.blocked.day === dayKeyOf(new Date()) ? settings.blocked.names : []);
+
   const ui = new Ui(uiRoot, {
     start: () => {
       sfx.unlock();
@@ -125,7 +127,7 @@ function boot(): void {
     },
     submit: (name) => {
       sfx.unlock();
-      if (!replay && isBlocked(name, settings.blocked)) return false;
+      if (!replay && isBlocked(name, blockedToday())) return false;
       arena = arenaFor(portrait());
       renderer.setArena(arena);
       handle(session.submitCallsign(name, now(), replay ? RECORDED.seed : newSeed(), arena));
@@ -192,8 +194,13 @@ function boot(): void {
   }
   if (autoplay !== null) ribbon('A test bot plays this run.');
 
-  document.addEventListener('pointerdown', () => replay && stopReplay(), true);
-  document.addEventListener('keydown', (e) => replay && e.isTrusted && stopReplay(), true);
+  // The whole tap (or key) stops the recorded run and does nothing else: the click must not land on the first screen.
+  const swallow = (e: Event) => {
+    if (!replay || !e.isTrusted) return;
+    e.stopPropagation();
+    if (e.type !== 'pointerdown') stopReplay();
+  };
+  for (const type of ['pointerdown', 'click', 'keydown']) document.addEventListener(type, swallow, true);
 
   // ---------- autoplay (video capture) and soak (booth endurance test) ----------
   const pilot =
@@ -346,7 +353,9 @@ function boot(): void {
 
   // ---------- the end of a run: a place and a signature, or a report that says what is missing ----------
   /** A place is won and the contract waits for the signature. */
-  let offer: { entry: Entry; released: Entry | null } | null = null;
+  let offer: { entry: Entry; released: Entry | null; since: number } | null = null;
+  /** Shorter than the big screen waits (SIGN_WAIT_MS), however often the fan touches the pad: then it counts as drawn. */
+  const PEN_MS = 27_000;
   /** What the results screen shows once the announcement is over. */
   let shown: { entry: Entry; card: CardData; draft: DraftStatus | null } | null = null;
 
@@ -387,7 +396,7 @@ function boot(): void {
       },
     };
     if (draft?.drafted) {
-      offer = { entry, released };
+      offer = { entry, released, since: now() };
       sfx.fanfare();
       ui.showOffer(entry.callsign, draft, released?.callsign ?? null, day);
     } else showResults();
@@ -523,6 +532,7 @@ function boot(): void {
   window.addEventListener('resize', () => {
     renderer.resize();
     ui.refit();
+    show.refit();
   });
   document.addEventListener('visibilitychange', () => {
     // A hidden tab freezes animation frames; when it comes back the idle timers decide what happens.
@@ -582,7 +592,7 @@ function boot(): void {
           staffTouched = now();
           if (rm) {
             board.remove(rm);
-            settings.blocked.push(b.getAttribute('data-name')!);
+            settings.blocked = { day, names: [...blockedToday(), b.getAttribute('data-name')!] };
             saveSettings(settings);
             channel?.postMessage({ type: 'entry', id: rm });
             openStaff();
@@ -598,6 +608,8 @@ function boot(): void {
             openStaff();
           } else if (act === 'call') {
             channel?.postMessage({ type: 'call' });
+            b.textContent = 'CALLED: LOOK AT THE BIG SCREEN';
+            b.setAttribute('disabled', '');
           } else if (act === 'board') {
             window.open('./board.html', 'scouted-board', 'popup,width=1280,height=720');
           } else if (act === 'full') {
@@ -612,7 +624,7 @@ function boot(): void {
           } else if (act === 'clear') {
             if (confirm(`Clear today's names and places (${st.plays} plays)? Export CSV first if you need it.`)) {
               board.clearDay(day);
-              settings.blocked = [];
+              settings.blocked = { day, names: [] };
               saveSettings(settings);
               channel?.postMessage({ type: 'cleared' });
               openStaff();
@@ -663,6 +675,7 @@ function boot(): void {
     }
     const t = now();
     if (ui.current === 'staff' && t - staffTouched > STAFF_IDLE_MS) handle(session.nextPlayer(t));
+    if (offer && t - offer.since > PEN_MS) ui.takePen();
     if (session.phase === 'intro') ui.updateIntro(session.introLeftMs(t), SESSION_DEFAULTS.introMs);
     if (session.phase === 'results') {
       const left = Math.ceil(session.resultsLeftMs(t) / 1000);
@@ -677,7 +690,7 @@ function boot(): void {
       kind: session.currentKind(),
       drillIndex: session.drillIndex,
       progress: session.activeDrill()?.progress(t) ?? 0,
-      cursor: session.phase === 'drill' && pointerIsMouse ? pointer : null,
+      cursor: session.phase === 'drill' && (pointerIsMouse || replay || pilot) ? pointer : null,
       hud: session.phase === 'drill' || session.phase === 'intro',
     });
     if (soakRuns) {
@@ -700,6 +713,13 @@ function boot(): void {
   }
 
   showAttract();
+  // A booth left on overnight: the first screen starts the new day by itself.
+  let today = dayKeyOf(new Date());
+  setInterval(() => {
+    if (ui.current !== 'attract' || today === dayKeyOf(new Date())) return;
+    today = dayKeyOf(new Date());
+    showAttract();
+  }, 20_000);
   requestAnimationFrame(frame);
 
   if (import.meta.env.PROD && 'serviceWorker' in navigator && !soakRuns) {

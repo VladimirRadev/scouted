@@ -68,7 +68,7 @@ function paint(eventName: string, five: Record<RoleId, Entry | null>, signing: R
       .map((r) => {
         const e = five[r];
         const attr = ATTR_LABELS[ROLE_DRILL[r]];
-        const line = signing.includes(r) ? '<b class="now">SIGNING NOW</b>' : e ? `${attr}: <b>${e.attrs[ROLE_DRILL[r]]}</b> to beat` : `Best ${attr} takes it`;
+        const line = signing.includes(r) ? '<b class="now">SIGNING NOW</b>' : e ? `${attr}: <b>${e.attrs[ROLE_DRILL[r]]}</b> to beat` : `Is ${attr} your best drill?`;
         return `<section class="place"><div class="poster-slot${e ? '' : ' open'}" data-role="${r}">${e ? '' : `<b>${ARCHETYPES[r].title}</b><i>OPEN</i>`}</div><p>${line}</p></section>`;
       })
       .join('')}</main>
@@ -115,7 +115,10 @@ void fontsReady.then(() => {
   window.addEventListener('storage', (e) => {
     if (e.key === BOARD_STORAGE_KEY) schedule();
   });
-  window.addEventListener('resize', schedule);
+  window.addEventListener('resize', () => {
+    schedule();
+    show.refit();
+  });
   setInterval(schedule, 3000); // also rolls the board over at midnight
   render();
 });

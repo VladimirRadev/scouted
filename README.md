@@ -7,8 +7,8 @@ SIGNED is a booth mini-game for esports events (Cloud9 x JetBrains "Sky's The Li
 Game). It has five places, one per role. A fan types a call sign, plays for a minute, and if nobody was better in that
 role today, a contract comes up on the screen. The fan signs it with a finger or the mouse, a rubber stamp falls, and the
 second screen shows a full-screen poster: SIGNED, the call sign in huge letters, the role, the score, the signature. When
-somebody better comes, the screen says who is released and who takes the place. Everything runs in a browser, on one
-machine, without a server.
+somebody better comes, the screen says who is released and who takes the place. Everything runs in a browser on one
+machine. There is no backend, and after the first load it needs no Wi-Fi.
 
 - Play it: https://vladimirradev.github.io/scouted/ ("Watch one signing" shows a recorded run in 15 seconds)
 - Big screen: https://vladimirradev.github.io/scouted/board.html in a second window of the same browser
@@ -36,9 +36,9 @@ All players in these pictures are the test bot or sample data.
 |---|---|
 | Many booth games end with a number that nobody remembers | It ends with a moment: a contract, a stamp, your name on the big screen. |
 | The people in the queue have nothing to watch | Every signing stops the big screen for nine seconds, visible from across the hall. |
-| One number one means that most fans have no chance | Five places, one per role, each decided by one drill. In the demo video NOVA has 67 of 100 points and is only fourth of 28 that day, but nobody aimed better, so NOVA is signed. |
+| One number one means that most fans have no chance | Five places, one per role, each decided by one drill. In the demo video (sample data) NOVA has only the fourth-best total, 67 of 100, but nobody aimed better, so NOVA is signed. |
 | No reason to come back | A place can be lost. The big screen shows the score to beat, and the report says how many points are missing. |
-| The fan should take something home | A QR code opens the same poster on the phone, with the fan's own signature. The poster is inside the link itself, so no server stores anything. |
+| The fan should take something home | A QR code opens the same poster on the phone, with the fan's own signature. The poster is inside the link itself, so no server stores it; the phone needs the public page and internet to open it. |
 | The line must move | One run is about 60 seconds. The result resets itself after 25 seconds without a touch. |
 | No time for a tutorial | One input everywhere: point and click, or tap. Each drill has one sentence of instructions. |
 
@@ -61,7 +61,7 @@ who moves up is not announced as a signing.
   a few company, team and game names, because "SIGNED: ..." must not look like real team news. It lets NIGHT, GRAPE and
   CLASSIC pass ([tests](tests/blocklist.test.ts)). No filter catches everything.
 - So staff has the last word: one click on **Remove** takes a name off both screens and blocks it for the day.
-- Every poster says "Souvenir of a booth game. Not a real player contract."
+- Every poster and every contract says that this is a booth game and not a real player contract.
 
 ### The five drills
 
@@ -91,11 +91,14 @@ player", staff close) goes through the same `clearRun()`, so nothing from one pl
 |---|---|
 | Nobody types a callsign for 30 s | back to the attract screen |
 | Player walked away: no input for 20 s inside a drill, or two whole drills in a row without input | run aborted, no score saved, back to attract |
-| The fan does not sign, or walks away with the contract open | after 25 s the place counts, with the typed name instead of a signature |
+| The fan walks away with the contract open | after 25 s the place counts, with the typed name instead of a signature |
+| The fan holds the pen for very long | after 27 s the drawing so far is the signature |
 | Result screen untouched for 25 s | back to the first screen (a touch restarts the countdown) |
 | Staff removes a name while its poster is on the big screen | the poster is gone at once (within 0.1 s in the browser check) |
 | Browser storage blocked or full | the game keeps running from memory |
 | Leaderboard data corrupted or tampered with (every stored entry is checked: call sign A-Z/0-9, integer scores 0-100, known player type, well-formed signature) | the board starts empty and the bad copy is kept under `scouted.board.v1.corrupt` |
+| Storage full in the middle of the day | the booth screen keeps every player and signature in memory |
+| The booth stays on overnight | both screens start the new day by themselves |
 | Two game tabs open by mistake | each write re-reads storage first, so neither tab erases the other's scores |
 | Staff panel left open | it closes itself after 30 s without input; it cannot be opened during a run |
 | Any unexpected error in the frame loop | the loop keeps running and the booth resets to the attract screen |
@@ -117,8 +120,8 @@ characters.
 
 **Works without Wi-Fi.** There is no backend. The entries live in `localStorage`; the big screen reads the
 same storage and gets updates through `BroadcastChannel`, the `storage` event and a 3-second poll. A service worker
-caches both pages after the first load, so a tablet in kiosk mode keeps working offline. Checked with the
-server stopped: a full run, the signing and the big screen all work.
+caches both pages after the first load, so a tablet in kiosk mode keeps working offline. The [browser
+check](tests/browser/check.mjs) stops the server and plays a full run, a signing and the big screen.
 
 **Reduced motion and sound.** With the system setting for reduced motion, or the staff switch, nothing shakes, flashes or
 flies: the finished poster appears at once. Staff can turn the sound off. Shapes differ as well as colours (red spikes and
@@ -128,7 +131,7 @@ blue shields, a solid or an empty disc).
 
 ```bash
 npm ci --ignore-scripts      # no install scripts are needed
-npm test                     # 192 unit tests (Vitest)
+npm test                     # 222 unit tests (Vitest)
 npm run booth                # production build served on http://127.0.0.1:4173
 ```
 
@@ -156,7 +159,14 @@ seconds. Raw output of the SIGNED build: [`docs/soak-300-runs-signed-m4.json`](d
 | Render time per animation frame (24 simulated frames + 1 drawn frame) | p50 0.3 ms, p95 2.3 ms, p99 20.3 ms | p50 0.3 ms, p95 0.8 ms, p99 2.3 ms |
 
 The SIGNED build holds more memory than the first one, but it does not grow with the number of runs. In this mode each
-announcement is built and closed at once, so the test does not wait nine seconds per signing.
+announcement is built and closed at once and the contract is signed without drawing, so this test does not cover the
+signature pad or the big screen. The browser check below does.
+
+## Browser check
+
+`node tests/browser/check.mjs` drives the booth screen and the big screen side by side in a real Chrome: signed, released and
+replaced, team photo, staff removal while a poster is up, the name filter, the recorded run, touch, rotation, and a full run
+with the server stopped. How to start it is in the first lines of [the file](tests/browser/check.mjs).
 
 ## Architecture
 
@@ -194,7 +204,7 @@ agent, CLI 26.12.2). The full story is in [AI_SHOWCASE.md](AI_SHOWCASE.md). Evid
 |---|---|
 | Shared project settings: `dist/` and the local code graph excluded from indexing, `public/` marked as a resource root (so `./icon.svg` and `./manifest.webmanifest` resolve in the HTML), a project dictionary with the game's words (callsign, shotcaller, ...) | [`.idea/`](.idea) (personal workspace files are git-ignored) |
 | Shared run configurations: **All tests (Vitest)**, **npm build**, **npm booth**, **npm dev**, **npm typecheck** | [`.run/`](.run) |
-| The whole suite in WebStorm's Vitest test runner: **98 of 98 tests passed** in 5.9 s (the suite at that commit; 192 tests today) | [`docs/webstorm-vitest.png`](docs/webstorm-vitest.png), the demo video |
+| The whole suite in WebStorm's Vitest test runner: **98 of 98 tests passed** in 5.9 s (the suite at that commit; 222 tests today) | [`docs/webstorm-vitest.png`](docs/webstorm-vitest.png), the demo video |
 | **Code > Inspect Code** over the whole project: 34 warnings, 10 weak warnings, 2 grammar errors, 76 typos, 3 style suggestions | [`docs/webstorm-inspect-code.png`](docs/webstorm-inspect-code.png), the demo video |
 | **JetBrains Air** session in WebStorm: one test for an untested booth rule (two silent drills in a row abort the run), proven to fail when the rule is broken | commit 3bf74d9, video https://youtu.be/35vjUYYDWrA |
 | **Junie** built the five places from a written task (19 December): `src/core/roster.ts`, its 8 tests, the first big-screen panel, the report line and the day-cap rule. In a second session (22 December) it wrote the rules for what the big screen announces: `src/core/signings.ts` and its 10 tests, in 1 min 34 s, commit 84f4bea | [`.junie/guidelines.md`](.junie/guidelines.md), [`.junie/sessions/`](.junie/sessions) (task text and Junie's full output) |
@@ -217,7 +227,7 @@ British spellings.
 
 - All graphics are drawn at runtime on a canvas or as SVG; all sounds, also the stamp and the crowd, are synthesized with
   the Web Audio API. The two typefaces are Archivo and Courier Prime, both under the SIL Open Font License 1.1
-  ([licences](src/ui/fonts)). No third-party art or sound, no team logos, no names from other games.
+  ([licences](src/ui/fonts)). No third-party art or sound and no team logos.
 - The game stores a call sign (A-Z, 0-9, up to 8 characters), the scores and the drawn signature, on the booth device only.
   The QR link carries them in the URL fragment, which browsers never send to a server.
 

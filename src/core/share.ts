@@ -42,7 +42,7 @@ export function decodeCard(s: string): Card | null {
   const nums = [overall, r, f, t, d, a].map(Number);
   if (nums.some((x) => !Number.isInteger(x) || x < 0 || x > 100) || nums[0]! > 99) return null;
   if (!archetype || !Object.hasOwn(ARCHETYPES, archetype)) return null;
-  if (!/^\d{8}$/.test(day!)) return null;
+  if (!/^\d{4}(?:0[1-9]|1[0-2])(?:0[1-9]|[12]\d|3[01])$/.test(day!)) return null;
   const rk = Number(rank);
   if (!Number.isInteger(rk) || rk < 1 || rk > 100000) return null;
   return {

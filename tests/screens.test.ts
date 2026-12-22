@@ -25,6 +25,7 @@ describe('results card draft', () => {
     const maxed: Entry = { ...holder, attrs: { ...attrs, reaction: 100 } };
     const html = cardHtml({ ...card, draft: draftStatus([maxed], { ...challenger, attrs: { ...attrs, reaction: 100 } }) });
     expect(html).toContain('perfect REACTION score');
+    expect(html).toContain('Only another 100 with a better total beats it');
     expect(html).not.toContain('is released');
   });
 
