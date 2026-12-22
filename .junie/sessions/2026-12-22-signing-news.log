@@ -1,0 +1,80 @@
+Tue 22 Dec 2026 18:11:49 EET
+Junie 26.12.2 (4327.8) (pid=34676): log file: ~/.junie/logs/log-2026-12-22_181149-pid-34676.log
+Authenticated successfully
+● Opened file
+.junie/guidelines.md
+The project guidelines were opened and reviewed.
+● Opened file
+tsconfig.json
+The TypeScript configuration was opened; no changes were made.
+● Opened file
+src/core/leaderboard.ts [1 - 111]
+The leaderboard source file was opened.
+● Opened file
+tests/roster.test.ts
+The roster test file was opened.
+● Opened file
+src/core/roster.ts
+The roster module was opened.
+● Edited files
+Created tests/signings.test.ts
+Added signing tests covering visibility timing, role selection and replacements, removal behavior, team completion, and ordering of simultaneous signings.
+! Running: npx vitest run tests/signings.test.ts
+● npx vitest run tests/signings.test.ts
+| RUN  v4.1.12 /private/tmp/signed-junie
+| ...
+| Start at  18:12:31
+| Duration  91ms (transform 14ms, setup 0ms, import 0ms, tests 0ms, environment 0ms)
+● Edited files
+Created src/core/signings.ts
+A new signing utility module was added with functions for filtering visible entries, tracking roster snapshots, and generating signing and team news.
+● Edited files
+Updated tests/signings.test.ts
+Added tests covering delayed signature visibility, the 30-second wait, and preventing team announcements without a new signing.
+! Running: npx vitest run tests/signings.test.ts
+● npx vitest run tests/signings.test.ts
+| RUN  v4.1.12 /private/tmp/signed-junie
+| ...
+| Start at  18:12:59
+| Duration  112ms (transform 35ms, setup 0ms, import 45ms, tests 3ms, environment 0ms)
+All 10 signing tests passed.
+! Running: npm test
+! Running: npx tsc --noEmit
+● npx tsc --noEmit
+| src/main.ts(243,43): error TS2345: Argument of type '{ callsign: string; overall: number; attrs: Attributes; archetype: ArchetypeId; day: string; rank: number; }' is not assignable to parameter of type 'Card'.
+| Type '{ callsign: string; overall: number; attrs: Attributes; archetype: ArchetypeId; day: string; rank: number; }' is missing the following properties from type 'Card': signed, sig
+● npm test
+| > scouted@1.0.0 test
+| ...
+| Start at  18:13:04
+| Duration  502ms (transform 634ms, setup 0ms, import 958ms, tests 511ms, environment 1ms)
+The full test suite passed: all 187 tests across 18 files succeeded.
+● Edited files
+Updated src/core/signings.ts
+The news list is now initialized as a copy of the sorted signings.
+! Running: npm test
+! Running: npx tsc --noEmit
+● npx tsc --noEmit
+| src/main.ts(243,43): error TS2345: Argument of type '{ callsign: string; overall: number; attrs: Attributes; archetype: ArchetypeId; day: string; rank: number; }' is not assignable to parameter of type 'Card'.
+| Type '{ callsign: string; overall: number; attrs: Attributes; archetype: ArchetypeId; day: string; rank: number; }' is missing the following properties from type 'Card': signed, sig
+● npm test
+| > scouted@1.0.0 test
+| ...
+| Start at  18:13:16
+| Duration  538ms (transform 795ms, setup 0ms, import 1.11s, tests 648ms, environment 1ms)
+All 187 tests passed across 18 test files.
+● TASK RESULT
+Implemented the SIGNED announcement rules.
+### Changes
+- Added signature waiting, signing, release, and team announcement logic.
+- Added tests for signing transitions and staff removals.
+### Verification
+- `npm test`: 187 tests passed.
+- `npx tsc --noEmit`: reports the documented pre-existing error in `src/main.ts`.
+### Notes
+- Left the existing TypeScript error unchanged as requested.
+# FILES
+Created tests/signings.test.ts
+Created src/core/signings.ts
+exit 0
+Tue 22 Dec 2026 18:13:23 EET
