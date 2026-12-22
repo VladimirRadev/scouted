@@ -137,7 +137,8 @@ that is complete without a new signing gives no news.
 from the outside, in Chrome with the booth screen and the big screen side by side (`tests/browser/check.mjs`). An independent
 AI reviewer then read the whole change and found 14 defects in the code **around** it, for example: when staff removed the
 released fan, the new player's poster disappeared too; three taps for the staff panel started the game; and one in ten guest
-names was refused by our own name filter on the phone page. They are fixed, most of them with a test.
+names was refused by our own name filter on the phone page. All are fixed, most of them with a test,
+except one rare case: a run finished before midnight and signed after it is not announced.
 
 **Who wrote what:** Junie wrote the five places and these announcement rules. Claude Code wrote the poster, the signature, the
 name filter, the screens and the big-screen page around them. The commits are separate, so the history shows it.
