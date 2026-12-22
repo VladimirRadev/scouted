@@ -12,7 +12,7 @@ machine. There is no backend, and after the first load it needs no Wi-Fi.
 
 - Play it: https://vladimirradev.github.io/scouted/ ("Watch one signing" shows a recorded run in 15 seconds)
 - Big screen: https://vladimirradev.github.io/scouted/board.html in a second window of the same browser
-- Demo video: the link is on the Devpost page
+- Demo video (2:02): https://youtu.be/s4bzi8w1tD4
 - For judges: [JUDGES.md](JUDGES.md) maps each judging criterion to the code, tests and measurements that prove it.
 
 The game was called SCOUTED until 22 December 2026. The drills, the scoring and the rule that decides who gets a place are
