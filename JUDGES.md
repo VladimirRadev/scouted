@@ -51,7 +51,7 @@ not number one can still be the best sniper of the day.
 
 ### Presentation
 
-- The demo video (link on the Devpost page) goes from the typed name to the signature, the big screen and the phone, in short
+- The demo video (2:02, https://youtu.be/s4bzi8w1tD4) goes from the typed name to the signature, the big screen and the phone, in short
   cuts of one real run; a line on the screen says that a test bot plays.
 - README with pictures and a GIF, this guide, and [AI_SHOWCASE.md](AI_SHOWCASE.md) for the bonus prize.
 
