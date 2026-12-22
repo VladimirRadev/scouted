@@ -2,7 +2,7 @@
   "name": "scouted",
   "version": "1.0.0",
   "private": true,
-  "description": "SCOUTED - a 60-second esports combine for event booths: five skill drills, a pro-style scouting report, and an offline live leaderboard.",
+  "description": "SIGNED: a 60-second esports try-out for event booths. Win one of five places, sign the contract, appear on the big screen. Works offline.",
   "license": "MIT",
   "type": "module",
   "scripts": {

@@ -1,4 +1,6 @@
-# How SCOUTED was built with WebStorm and an AI coding agent
+# How SIGNED was built with WebStorm, JetBrains Air, Junie and an AI coding agent
+
+The game was called SCOUTED until 22 December 2026. The older chapters below keep that name.
 
 Bonus prize entry "Best AI-Powered Workflow Story" for the Cloud9 x JetBrains "Sky's The Limit" hackathon 2026.
 
@@ -116,6 +118,28 @@ kept a lower-rated slot holder, the fan who had just played was dropped and thei
 now taken before the trim), and a slot holder ranked below 30th could not be removed from the staff panel (the panel
 now also lists every current slot holder).
 
+## Junie's second session: what the big screen says
+
+On 22 December the game became SIGNED: a fan who wins a place signs a contract, and the big screen announces it. The part that
+must never be wrong is the decision **what** to announce. A staff removal that looks like a signing, or a rude name that
+is "released" in huge letters, would be worse than no announcement. So this part got a written task and went to Junie.
+
+**The task** ([full text](.junie/sessions/2026-12-22-signing-news.task.md)): one pure module, no clock and no randomness inside.
+Say who signed, who was released, when the team is complete; stay silent when staff removes somebody; hide a fan who is
+still holding the pen, but not longer than 30 seconds. The task also lists the cases to test.
+
+**What Junie did in 1 min 34 s** (18:11:49 to 18:13:23 Sofia time, [full output](.junie/sessions/2026-12-22-signing-news.log)):
+it wrote `src/core/signings.ts` (40 lines) on top of its own `roster.ts` from the first session, and 10 tests in
+`tests/signings.test.ts`, and ran the suite: 187 of 187 passed. It added one test that the task did not ask for: a team
+that is complete without a new signing gives no news.
+
+**What the review changed:** nothing. The code went in as Junie wrote it (commit 84f4bea). It was then checked from the
+outside, in Chrome with the booth screen and the big screen side by side: signed, released, replaced, removed while the poster
+was up, the fifth place and the team photo.
+
+**Who wrote what:** Junie wrote the five places and these announcement rules. Claude Code wrote the poster, the signature, the
+name filter, the screens and the big-screen page around them. The commits are separate, so the history shows it.
+
 ## What the AI agent did well
 
 1. **Turned the judging text into a test plan.** The Category 3 page asks for "a complete playable loop" and
@@ -142,7 +166,8 @@ now also lists every current slot holder).
 
 ## Numbers
 
-- More than 30 small commits, 114 unit tests, a 500-run state-machine soak test and a 300-run browser soak on two machines.
+- More than 40 small commits, 192 unit tests, a 500-run state-machine soak test and a 300-run browser soak on two machines.
 - One WebStorm inspection pass: 7 files changed, every real finding fixed in one commit.
 - One JetBrains Air session: one new test for an untested booth rule, proven to catch the bug it guards against.
-- One Junie session: one complete feature (a new module, 12 new tests, two screens, one storage rule) in 4 min 35 s.
+- Junie, first session: one complete feature (a new module, 12 new tests, two screens, one storage rule) in 4 min 35 s.
+- Junie, second session: one module and 10 tests in 1 min 34 s, committed unchanged.

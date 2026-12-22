@@ -1,0 +1,352 @@
+{
+ "runs": 300,
+ "errors": 0,
+ "simulatedMinutes": 310,
+ "heapMB": {
+  "first": 22.8,
+  "afterRun10": 17.3,
+  "last": 16.5,
+  "max": 24.4,
+  "min": 15.9,
+  "afterGC": 16.5
+ },
+ "renderFrameMs": {
+  "samples": 11401,
+  "p50": 0.3,
+  "p95": 2.3,
+  "p99": 20.3,
+  "note": "each sample = 24 simulated game frames + 1 real render"
+ },
+ "domNodes": 68,
+ "userAgent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+ "wallSeconds": 405,
+ "retainedHeapAfterGC": {
+  "samples": [
+   {
+    "runs": 3,
+    "retainedMB": 12.25
+   },
+   {
+    "runs": 7,
+    "retainedMB": 12.32
+   },
+   {
+    "runs": 11,
+    "retainedMB": 12.43
+   },
+   {
+    "runs": 15,
+    "retainedMB": 12.5
+   },
+   {
+    "runs": 19,
+    "retainedMB": 12.61
+   },
+   {
+    "runs": 22,
+    "retainedMB": 12.56
+   },
+   {
+    "runs": 25,
+    "retainedMB": 12.61
+   },
+   {
+    "runs": 29,
+    "retainedMB": 12.71
+   },
+   {
+    "runs": 33,
+    "retainedMB": 12.68
+   },
+   {
+    "runs": 38,
+    "retainedMB": 12.63
+   },
+   {
+    "runs": 42,
+    "retainedMB": 12.7
+   },
+   {
+    "runs": 46,
+    "retainedMB": 12.87
+   },
+   {
+    "runs": 50,
+    "retainedMB": 12.7
+   },
+   {
+    "runs": 55,
+    "retainedMB": 12.68
+   },
+   {
+    "runs": 59,
+    "retainedMB": 12.69
+   },
+   {
+    "runs": 63,
+    "retainedMB": 12.74
+   },
+   {
+    "runs": 67,
+    "retainedMB": 12.7
+   },
+   {
+    "runs": 71,
+    "retainedMB": 12.71
+   },
+   {
+    "runs": 76,
+    "retainedMB": 12.73
+   },
+   {
+    "runs": 80,
+    "retainedMB": 12.72
+   },
+   {
+    "runs": 84,
+    "retainedMB": 12.78
+   },
+   {
+    "runs": 88,
+    "retainedMB": 12.75
+   },
+   {
+    "runs": 92,
+    "retainedMB": 12.76
+   },
+   {
+    "runs": 94,
+    "retainedMB": 12.83
+   },
+   {
+    "runs": 97,
+    "retainedMB": 12.75
+   },
+   {
+    "runs": 101,
+    "retainedMB": 12.8
+   },
+   {
+    "runs": 105,
+    "retainedMB": 12.82
+   },
+   {
+    "runs": 110,
+    "retainedMB": 12.83
+   },
+   {
+    "runs": 114,
+    "retainedMB": 12.81
+   },
+   {
+    "runs": 118,
+    "retainedMB": 12.84
+   },
+   {
+    "runs": 122,
+    "retainedMB": 14.82
+   },
+   {
+    "runs": 127,
+    "retainedMB": 12.87
+   },
+   {
+    "runs": 131,
+    "retainedMB": 12.94
+   },
+   {
+    "runs": 135,
+    "retainedMB": 12.84
+   },
+   {
+    "runs": 139,
+    "retainedMB": 12.86
+   },
+   {
+    "runs": 143,
+    "retainedMB": 12.83
+   },
+   {
+    "runs": 147,
+    "retainedMB": 12.83
+   },
+   {
+    "runs": 150,
+    "retainedMB": 12.83
+   },
+   {
+    "runs": 154,
+    "retainedMB": 12.87
+   },
+   {
+    "runs": 158,
+    "retainedMB": 13.02
+   },
+   {
+    "runs": 162,
+    "retainedMB": 12.84
+   },
+   {
+    "runs": 166,
+    "retainedMB": 12.83
+   },
+   {
+    "runs": 170,
+    "retainedMB": 12.82
+   },
+   {
+    "runs": 173,
+    "retainedMB": 12.84
+   },
+   {
+    "runs": 177,
+    "retainedMB": 12.88
+   },
+   {
+    "runs": 181,
+    "retainedMB": 12.84
+   },
+   {
+    "runs": 183,
+    "retainedMB": 12.84
+   },
+   {
+    "runs": 185,
+    "retainedMB": 12.88
+   },
+   {
+    "runs": 189,
+    "retainedMB": 12.85
+   },
+   {
+    "runs": 194,
+    "retainedMB": 12.83
+   },
+   {
+    "runs": 198,
+    "retainedMB": 12.87
+   },
+   {
+    "runs": 202,
+    "retainedMB": 12.87
+   },
+   {
+    "runs": 206,
+    "retainedMB": 12.87
+   },
+   {
+    "runs": 211,
+    "retainedMB": 12.86
+   },
+   {
+    "runs": 215,
+    "retainedMB": 12.87
+   },
+   {
+    "runs": 219,
+    "retainedMB": 12.85
+   },
+   {
+    "runs": 223,
+    "retainedMB": 12.9
+   },
+   {
+    "runs": 227,
+    "retainedMB": 12.92
+   },
+   {
+    "runs": 231,
+    "retainedMB": 12.88
+   },
+   {
+    "runs": 235,
+    "retainedMB": 12.92
+   },
+   {
+    "runs": 239,
+    "retainedMB": 12.87
+   },
+   {
+    "runs": 243,
+    "retainedMB": 12.85
+   },
+   {
+    "runs": 246,
+    "retainedMB": 12.89
+   },
+   {
+    "runs": 250,
+    "retainedMB": 12.9
+   },
+   {
+    "runs": 254,
+    "retainedMB": 12.87
+   },
+   {
+    "runs": 257,
+    "retainedMB": 13.02
+   },
+   {
+    "runs": 261,
+    "retainedMB": 12.93
+   },
+   {
+    "runs": 262,
+    "retainedMB": 12.88
+   },
+   {
+    "runs": 265,
+    "retainedMB": 12.9
+   },
+   {
+    "runs": 267,
+    "retainedMB": 12.91
+   },
+   {
+    "runs": 271,
+    "retainedMB": 12.89
+   },
+   {
+    "runs": 275,
+    "retainedMB": 12.95
+   },
+   {
+    "runs": 279,
+    "retainedMB": 12.87
+   },
+   {
+    "runs": 283,
+    "retainedMB": 12.91
+   },
+   {
+    "runs": 287,
+    "retainedMB": 12.89
+   },
+   {
+    "runs": 291,
+    "retainedMB": 13.01
+   },
+   {
+    "runs": 295,
+    "retainedMB": 12.93
+   },
+   {
+    "runs": 299,
+    "retainedMB": 12.91
+   },
+   {
+    "runs": 300,
+    "retainedMB": 12.87
+   }
+  ],
+  "first": {
+   "runs": 3,
+   "retainedMB": 12.25
+  },
+  "last": {
+   "runs": 300,
+   "retainedMB": 12.87
+  },
+  "max": 14.82
+ }
+}

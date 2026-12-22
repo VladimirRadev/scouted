@@ -1,12 +1,12 @@
-# Guidelines for Junie in SCOUTED
+# Guidelines for Junie in SIGNED (called SCOUTED until 22 December 2026)
 
-SCOUTED is a 60-second esports combine for an event booth (Vite + TypeScript, no framework, no backend).
+SIGNED is a 60-second esports try-out for an event booth: win one of five places, sign, appear on the big screen (Vite + TypeScript, no framework, no backend).
 
 ## Layout
 - `src/core/` is pure TypeScript: no DOM, no `Date.now()`, no `Math.random()` inside game rules. Time is passed in
   as an argument so tests can replay a drill frame by frame. Every rule in `src/core/` has a Vitest test in `tests/`.
 - `src/ui/` holds the canvas renderer, the DOM screens (`screens.ts`), the Web Audio synth and `style.css`.
-- `src/main.ts` wires the game page; `src/board.ts` is the leaderboard monitor for a second screen (`board.html`).
+- `src/main.ts` wires the game page; `src/board.ts` is the big screen (`board.html`).
 - The leaderboard lives in `localStorage` only; the monitor gets updates by BroadcastChannel, the storage event and a
   3-second poll. Never add a network call: the booth must work without Wi-Fi.
 
