@@ -1,3 +1,25 @@
+/* Archivo and Courier Prime, both SIL Open Font License 1.1 (licences in ./fonts). Inlined by Vite, so they work offline. */
+@font-face {
+  font-family: 'Signed Wide';
+  font-weight: 900;
+  src: url('./fonts/poster-wide.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Signed Narrow';
+  font-weight: 900;
+  src: url('./fonts/poster-narrow.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Signed Text';
+  font-weight: 500 900;
+  src: url('./fonts/text.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'Signed Type';
+  font-weight: 700;
+  src: url('./fonts/typewriter.woff2') format('woff2');
+}
+
 :root {
   --sky-950: #030717;
   --sky-900: #050b1f;
